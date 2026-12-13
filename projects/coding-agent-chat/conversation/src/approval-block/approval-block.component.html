@@ -1,0 +1,111 @@
+<section
+  class="approval"
+  data-testid="approval-block"
+  [attr.data-risk]="event().risk"
+  [attr.data-state]="effectiveDecision()?.decision ?? (editing() ? 'editing' : 'open')"
+  [attr.aria-labelledby]="idPrefix + '-title'"
+>
+  <header class="approval__head">
+    <span class="approval__glyph" aria-hidden="true">✋</span>
+    <h3 class="approval__title" [id]="idPrefix + '-title'">{{ event().title }}</h3>
+    <span class="approval__risk" data-testid="approval-risk">{{ riskLabel() }}</span>
+  </header>
+
+  @if (event().summary) {
+    <cac-markdown class="approval__summary" [source]="event().summary" [dense]="true" />
+  }
+
+  @if (event().fields.length) {
+    <dl class="approval__fields" data-testid="approval-fields">
+      @for (field of event().fields; track field.id; let i = $index) {
+        <div class="approval__field" [attr.data-field-id]="field.id">
+          <dt class="approval__label">
+            @if (editing() && isEditable(field)) {
+              <label [for]="fieldInputId(i)">{{ field.label }}</label>
+            } @else {
+              {{ field.label }}
+            }
+          </dt>
+          <dd class="approval__value">
+            @if (editing() && isEditable(field)) {
+              @if (field.multiline) {
+                <textarea
+                  class="approval__input"
+                  data-testid="approval-field-input"
+                  rows="3"
+                  [id]="fieldInputId(i)"
+                  [value]="fieldValue(field)"
+                  (input)="onFieldInput(field, $event)"
+                ></textarea>
+              } @else {
+                <input
+                  class="approval__input"
+                  data-testid="approval-field-input"
+                  type="text"
+                  [id]="fieldInputId(i)"
+                  [value]="fieldValue(field)"
+                  (input)="onFieldInput(field, $event)"
+                />
+              }
+            } @else {
+              <span class="approval__text" [class.approval__text--multiline]="field.multiline">{{
+                fieldValue(field)
+              }}</span>
+              @if (fieldEdited(field)) {
+                <span class="approval__edited">edited</span>
+              }
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+
+  @if (readOnly()) {
+    <p class="approval__outcome" data-testid="approval-outcome" role="status">
+      <span aria-hidden="true">{{ effectiveDecision()!.decision === 'reject' ? '✕' : '✓' }}</span>
+      {{ outcomeLabel() }}
+    </p>
+  } @else {
+    <div class="approval__actions" role="group" [attr.aria-label]="'Decide: ' + event().title">
+      <button
+        type="button"
+        class="approval__btn approval__btn--approve"
+        data-testid="approval-approve"
+        (click)="approve()"
+      >
+        {{ editing() ? 'Approve with changes' : 'Approve' }}
+      </button>
+      @if (hasEditableFields()) {
+        @if (editing()) {
+          <button
+            type="button"
+            class="approval__btn"
+            data-testid="approval-cancel-edit"
+            (click)="cancelEdit()"
+          >
+            Cancel edit
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="approval__btn"
+            data-testid="approval-edit"
+            [attr.aria-label]="'Edit fields of ' + event().title"
+            (click)="startEdit()"
+          >
+            Edit
+          </button>
+        }
+      }
+      <button
+        type="button"
+        class="approval__btn approval__btn--reject"
+        data-testid="approval-reject"
+        (click)="reject()"
+      >
+        Reject
+      </button>
+    </div>
+  }
+</section>

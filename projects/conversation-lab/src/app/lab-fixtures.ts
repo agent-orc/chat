@@ -575,3 +575,65 @@ export function userTurnEvent(body: string): MessageEvent {
     rawRange: { source: 'conversation-lab.local', start: localTurnSeq, end: localTurnSeq },
   };
 }
+
+/** 0.6.0 interactive blocks: a mermaid diagram, an approval request and an option question. */
+export const LAB_INTERACTIVE_EVENTS: readonly ConversationEvent[] = [
+  {
+    id: 'interactive-user',
+    kind: 'message.user',
+    timestamp: at(30),
+    actor: 'You',
+    body: 'Plan the login fix and file a card for it.',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'interactive-agent',
+    kind: 'message.orchestrator',
+    timestamp: at(31),
+    actor: 'Orchestrator',
+    body: [
+      'Here is the flow I propose:',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  A[Login form] --> B{Session valid?}',
+      '  B -- yes --> C[Dashboard]',
+      '  B -- no --> D[Refresh token]',
+      '  D --> B',
+      '```',
+    ].join('\n'),
+    rawRange: nextRange(),
+  },
+  {
+    id: 'interactive-approval',
+    kind: 'approval.request',
+    timestamp: at(32),
+    title: 'Create card "Fix login token refresh"',
+    summary: 'Creates a **backlog** card in project *Web*. Nothing runs until you approve.',
+    risk: 'medium',
+    fields: [
+      { id: 'title', label: 'Title', value: 'Fix login token refresh' },
+      {
+        id: 'description',
+        label: 'Description',
+        value: 'Refresh the session token before redirecting to the login form.',
+        multiline: true,
+      },
+      { id: 'lane', label: 'Lane', value: 'backlog', editable: false },
+    ],
+    rawRange: nextRange(),
+  },
+  {
+    id: 'interactive-question',
+    kind: 'question.options',
+    timestamp: at(33),
+    question: 'Which session store should the fix use?',
+    options: [
+      { id: 'redis', label: 'Redis', description: 'Already deployed', recommended: true },
+      { id: 'postgres', label: 'PostgreSQL', description: 'One fewer service' },
+      { id: 'memory', label: 'In memory', description: 'Single instance only' },
+    ],
+    allowFreeText: true,
+    rawRange: nextRange(),
+  },
+];

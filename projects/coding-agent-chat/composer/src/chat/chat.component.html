@@ -352,6 +352,94 @@
       </div>
     }
 
+    @if (queuedFollowUps().length > 0) {
+      <section class="chat__queue" data-testid="chat-queue" [attr.aria-labelledby]="queueTitleId">
+        <h3 class="chat__queue-title" [id]="queueTitleId">
+          Queued · {{ queuedFollowUps().length }}
+        </h3>
+        <ol class="chat__queue-list">
+          @for (item of queuedFollowUps(); track item.id; let i = $index) {
+            <li
+              class="chat__queue-item"
+              data-testid="chat-queue-item"
+              [attr.data-follow-up-id]="item.id"
+            >
+              @if (editingFollowUpId() === item.id) {
+                <textarea
+                  class="chat__queue-edit"
+                  data-testid="chat-queue-edit-input"
+                  rows="2"
+                  [attr.aria-label]="'Edit queued message ' + (i + 1)"
+                  [value]="followUpEditDraft()"
+                  (input)="onFollowUpEditInput($event)"
+                  (keydown)="onFollowUpEditKeydown($event, item)"
+                ></textarea>
+                <div class="chat__queue-actions">
+                  <button
+                    type="button"
+                    class="chat__queue-btn chat__queue-btn--primary"
+                    data-testid="chat-queue-save"
+                    [attr.aria-label]="'Save queued message ' + (i + 1)"
+                    [disabled]="!followUpEditDraft().trim()"
+                    (click)="saveFollowUpEdit(item)"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    class="chat__queue-btn"
+                    data-testid="chat-queue-cancel"
+                    [attr.aria-label]="'Cancel editing queued message ' + (i + 1)"
+                    (click)="cancelFollowUpEdit()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              } @else {
+                <span class="chat__queue-order" aria-hidden="true">{{ i + 1 }}</span>
+                <span class="chat__queue-text" data-testid="chat-queue-text">{{ item.text }}</span>
+                @if (item.attachments?.length) {
+                  <span class="chat__queue-attachments">
+                    +{{ item.attachments!.length }}
+                    {{ item.attachments!.length === 1 ? 'image' : 'images' }}
+                  </span>
+                }
+                <div class="chat__queue-actions">
+                  <button
+                    type="button"
+                    class="chat__queue-btn chat__queue-btn--primary"
+                    data-testid="chat-queue-send-now"
+                    [attr.aria-label]="'Send now: ' + followUpExcerpt(item)"
+                    (click)="sendFollowUpNow(item)"
+                  >
+                    Send now
+                  </button>
+                  <button
+                    type="button"
+                    class="chat__queue-btn"
+                    data-testid="chat-queue-edit"
+                    [attr.aria-label]="'Edit queued message: ' + followUpExcerpt(item)"
+                    (click)="startFollowUpEdit(item)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="chat__queue-btn"
+                    data-testid="chat-queue-remove"
+                    [attr.aria-label]="'Remove queued message: ' + followUpExcerpt(item)"
+                    (click)="removeFollowUp(item)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
     <div class="chat__composer-row">
       <textarea
         #input
@@ -359,7 +447,7 @@
         data-testid="chat-input"
         rows="2"
         [placeholder]="placeholder()"
-        [disabled]="disabled()"
+        [disabled]="composerLocked()"
         [(ngModel)]="draftText"
         [ngModelOptions]="{ standalone: true }"
         (paste)="onPaste($event)"
@@ -391,7 +479,7 @@
             class="chat__icon-btn"
             [cacTooltip]="'Attach image'"
             data-testid="chat-attach"
-            [disabled]="disabled()"
+            [disabled]="composerLocked()"
             (click)="triggerFilePicker()"
           >
             📎
@@ -462,7 +550,20 @@
             <span class="chat__stop-glyph" aria-hidden="true"></span>
             {{ stopLabel() }}
           </button>
-        } @else {
+        }
+        @if (queueing()) {
+          <!-- While a reply runs, submit queues a follow-up; Stop (if offered)
+               stays beside it. -->
+          <button
+            type="submit"
+            class="chat__send-btn chat__send-btn--queue"
+            data-testid="chat-queue-submit"
+            aria-label="Queue message until the reply ends"
+            [disabled]="!canSend()"
+          >
+            {{ queueLabel() }}
+          </button>
+        } @else if (!showStop()) {
           <button
             type="submit"
             class="chat__send-btn"

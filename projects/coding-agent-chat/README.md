@@ -58,8 +58,8 @@ export class RunView {
 | `coding-agent-chat`              | everything + `provideCodingAgentChat()`                                                               |
 | `coding-agent-chat/core`         | wire contract + projection + pure helpers (zero Angular)                                              |
 | `coding-agent-chat/node`         | durable project-filesystem attachment storage for Node.js hosts and runners                           |
-| `coding-agent-chat/markdown`     | `<cac-markdown>` + markdown utils + task-reference seam + inline-reference renderers                  |
-| `coding-agent-chat/conversation` | `<cac-conversation-view>` + tool-burst chip + session card                                            |
+| `coding-agent-chat/markdown`     | `<cac-markdown>` + markdown utils + task-reference seam + inline-reference renderers + mermaid loader |
+| `coding-agent-chat/conversation` | `<cac-conversation-view>` + tool-burst chip + session card + approval block + option question         |
 | `coding-agent-chat/composer`     | `<cac-chat>` composer + role badge + workforce/phase helpers                                          |
 | `coding-agent-chat/history`      | `<cac-project-chat-list>` virtualised history + `<cac-chat-row>` + minimap rail + phase summary strip |
 | `coding-agent-chat/shared`       | `cacTooltip`, `cacStickToBottom`, lightbox directive + tokens                                         |
@@ -162,6 +162,92 @@ A streaming reply is a message event with `pending: true` whose `body` grows
 with each re-emit (`ChatMessage.pending` with a growing `text` in
 `<cac-chat>`). The item updates in place, is marked `aria-busy`, and the view
 keeps following the bottom unless the reader scrolled up.
+
+## Queued follow-ups
+
+Bind `[allowInputWhilePending]="true"` on `<cac-chat>` to keep the composer
+usable while a reply runs. While `pending` is true, the draft stays editable
+even if the host set `disabled` for the reply, and Enter or the Queue button
+(visible text `queueLabel`, default `Queue`) emits `(followUpQueued)` with a
+`ChatQueuedFollowUp` (`{ id, text, attachments, queuedAt }`) instead of
+`(submitMessage)`. Stop, when `stoppable`, stays next to it.
+
+The host owns the queue and passes it back through `[queuedFollowUps]`
+(oldest first). Each queued message renders above the draft with Send now, Edit
+and Remove, each with an accessible name that includes the message. The
+outputs are typed:
+
+| Output              | Payload              | Meaning                                                           |
+| ------------------- | -------------------- | ----------------------------------------------------------------- |
+| `(followUpQueued)`  | `ChatQueuedFollowUp` | append to the queue                                               |
+| `(followUpSendNow)` | `{ id }`             | send this one now instead of after the turn                       |
+| `(followUpEdited)`  | `{ id, text }`       | new text, same position (inline editor, Enter saves, Esc cancels) |
+| `(followUpRemoved)` | `{ id }`             | drop it without sending                                           |
+
+`coding-agent-chat/core` provides the queue order rules as pure helpers:
+`enqueueFollowUp` (FIFO, duplicate ids ignored), `editFollowUp` (in place),
+`removeFollowUp`, `takeFollowUp` (for Send now) and `nextFollowUp` (the oldest,
+to send when the turn ends).
+
+```ts
+queue = signal<readonly ChatQueuedFollowUp[]>([]);
+onQueued(item: ChatQueuedFollowUp) { this.queue.update((q) => enqueueFollowUp(q, item)); }
+onEdited(edit: ChatFollowUpEdit) { this.queue.update((q) => editFollowUp(q, edit)); }
+onRemoved({ id }: ChatFollowUpRef) { this.queue.update((q) => removeFollowUp(q, id)); }
+onSendNow({ id }: ChatFollowUpRef) {
+  const { item, queue } = takeFollowUp(this.queue(), id);
+  this.queue.set(queue);
+  if (item) this.backend.sendNow(item);
+}
+```
+
+`<cac-conversation-view>`'s `queuedFollowUp` input also accepts the list: it
+then shows each queued message below the feed. `true` keeps the old
+"Queued" status strip without a list.
+
+## Approval blocks and option questions
+
+Two event kinds let the agent ask before it acts. Both render inside
+`<cac-conversation-view>`, emit one typed answer per block and then turn
+read-only. A host that replays a transcript sets the recorded `decision` /
+`answer` on the event (or re-emits it with the same `id`) so a decided block
+never asks again. The blocks are also exported as standalone components,
+`<cac-approval-block>` and `<cac-option-question>`.
+
+`approval.request` (`ApprovalRequestEvent`) carries `title`, a markdown
+`summary`, `fields` (`{ id, label, value, editable?, multiline? }`) and
+`risk` (`low` | `medium` | `high`). It renders Approve, Edit and Reject. Edit
+turns the editable fields into labelled inputs; approving then reports only
+the fields that changed. `(approvalDecided)` emits
+`{ id, decision: 'approve' | 'reject', editedFields? }`.
+
+`question.options` (`QuestionOptionsEvent`) carries a `question`, 2 to 6
+`options` (`{ id, label, description?, recommended? }`, at most one counts as
+recommended, extra options beyond six are dropped, see
+`normalizeQuestionOptions`) and an optional free-text answer
+(`allowFreeText`, `freeTextPlaceholder`). `(optionChosen)` emits
+`{ id, optionId }` or `{ id, text }`. The options form a labelled group of
+buttons; the recommended option says so in its accessible name. The older
+`agent.needsInput` kind stays display-only for loop-guard transcripts.
+
+## Mermaid diagrams
+
+A ` ```mermaid ` fence in any `<cac-markdown>` body renders as a diagram.
+Mermaid is a dependency of the package but is loaded with a dynamic
+`import('mermaid')` only when a rendered body contains a diagram, so bundlers
+put it in lazy chunks. Until it has loaded, and whenever a diagram fails to
+parse, the fence stays visible as its source. A rendered diagram is a
+`role="img"` element labelled with its type (for example
+"Mermaid flowchart diagram"), followed by a "Diagram source" disclosure.
+
+Mermaid runs with `securityLevel: 'strict'`. Its colours come from the
+`--studio-*` theme tokens: their current values seed Mermaid's theme
+variables, and the SVG references the same CSS variables, so a light/dark
+switch repaints it. Provide `CAC_MERMAID_LOADER` to load Mermaid from
+elsewhere, or `() => Promise.resolve(null)` to keep diagrams as source.
+Angular CLI hosts may see "not ESM" warnings for Mermaid's CommonJS
+dependencies (`dayjs`, `cytoscape-*`, `fastdom`, `@braintree/sanitize-url`);
+list them in `allowedCommonJsDependencies` to silence them.
 
 ## Model selector and technical blocks
 

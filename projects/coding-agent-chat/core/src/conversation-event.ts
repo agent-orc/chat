@@ -111,7 +111,11 @@ export type ConversationEventKind =
   | 'system.unknownFrame'
   // Queued feedback on a closed / under-review task
   // (see feedback-queued-from-chat.md)
-  | 'feedback.queued';
+  | 'feedback.queued'
+  // Interactive blocks (0.6.0): a proposed action awaiting a decision and a
+  // question with option buttons. Both emit one typed answer per block.
+  | 'approval.request'
+  | 'question.options';
 
 interface ConversationEventBase {
   /** Stable id, deterministic per source range so renderers can dedupe. */
@@ -609,8 +613,118 @@ export interface TraceLinkEvent extends ConversationEventBase {
   link: TraceLink;
 }
 
+/** How risky the host rates a proposed action. Drives emphasis only. */
+export type ApprovalRiskLevel = 'low' | 'medium' | 'high';
+
+/** One field of a proposed action, shown as a label/value row. */
+export interface ApprovalField {
+  /** Stable key; `editedFields` of the decision is keyed by it. */
+  id: string;
+  label: string;
+  value: string;
+  /** False keeps the field read-only in Edit mode. Defaults to true. */
+  editable?: boolean;
+  /** Render the value as multi-line text (textarea in Edit mode). */
+  multiline?: boolean;
+}
+
+export type ApprovalDecisionKind = 'approve' | 'reject';
+
+/** The decision recorded for an approval block (host replay or local choice). */
+export interface ApprovalDecision {
+  decision: ApprovalDecisionKind;
+  /** Changed field values by {@link ApprovalField.id}; only fields that differ. */
+  editedFields?: Readonly<Record<string, string>>;
+  /** ISO timestamp of the decision, when the host recorded one. */
+  decidedAt?: string;
+}
+
+/**
+ * A proposed action the user must confirm before the host runs it. The
+ * renderer shows Approve, Edit and Reject, emits exactly one decision per
+ * block and then renders the block read-only. A host replaying a transcript
+ * sets {@link decision} so an already-decided block never asks again.
+ */
+export interface ApprovalRequestEvent extends ConversationEventBase {
+  kind: 'approval.request';
+  title: string;
+  /** Short markdown summary of what will happen. */
+  summary: string;
+  fields: readonly ApprovalField[];
+  risk: ApprovalRiskLevel;
+  /** Present once decided; the block is read-only. */
+  decision?: ApprovalDecision | null;
+}
+
+/** One answer button of a {@link QuestionOptionsEvent}. */
+export interface QuestionOption {
+  id: string;
+  label: string;
+  /** Optional one-line explanation under the label. */
+  description?: string;
+  /** Marks the recommended option; only the first recommended one counts. */
+  recommended?: boolean;
+}
+
+/** The answer recorded for an option question. */
+export interface QuestionAnswer {
+  /** Chosen option, absent when the user answered with free text. */
+  optionId?: string;
+  /** Free-text answer, absent when an option was chosen. */
+  text?: string;
+  answeredAt?: string;
+}
+
+/**
+ * A question the agent asks with 2 to 6 option buttons, one of which may be
+ * recommended, plus an optional free-text answer. Supersedes the
+ * display-only {@link AgentNeedsInputEvent} for hosts that can deliver the
+ * answer; `agent.needsInput` stays for loop-guard transcripts.
+ */
+export interface QuestionOptionsEvent extends ConversationEventBase {
+  kind: 'question.options';
+  question: string;
+  /** 2 to 6 options; the renderer shows at most {@link QUESTION_OPTIONS_MAX}. */
+  options: readonly QuestionOption[];
+  /** Offer a free-text answer next to the options. */
+  allowFreeText?: boolean;
+  /** Placeholder of the free-text field. */
+  freeTextPlaceholder?: string;
+  /** Present once answered; the block shows the choice read-only. */
+  answer?: QuestionAnswer | null;
+}
+
+/** Fewest options a {@link QuestionOptionsEvent} is meant to carry. */
+export const QUESTION_OPTIONS_MIN = 2;
+/** Most options a {@link QuestionOptionsEvent} renders; extra options are dropped. */
+export const QUESTION_OPTIONS_MAX = 6;
+
+/**
+ * Options as the renderer shows them: at most {@link QUESTION_OPTIONS_MAX},
+ * options with an empty id or a duplicate id dropped, and only the first
+ * `recommended` flag kept.
+ */
+export function normalizeQuestionOptions(
+  options: readonly QuestionOption[],
+): readonly QuestionOption[] {
+  const seen = new Set<string>();
+  let recommendedSeen = false;
+  const out: QuestionOption[] = [];
+  for (const option of options) {
+    if (out.length >= QUESTION_OPTIONS_MAX) break;
+    if (!option.id || seen.has(option.id)) continue;
+    seen.add(option.id);
+    const recommended = !!option.recommended && !recommendedSeen;
+    if (recommended) recommendedSeen = true;
+    out.push({ ...option, recommended });
+  }
+  return out;
+}
+
 export type ConversationEvent =
   | MessageEvent
+  | ApprovalRequestEvent
+  | QuestionOptionsEvent
   | ToolBurstEvent
   | WorkPhaseEvent
   | PlanUpdateEvent
@@ -654,6 +768,8 @@ export const CONVERSATION_EVENT_KINDS: readonly ConversationEventKind[] = [
   'system.unknownFrame',
   'system.schemaDrift',
   'feedback.queued',
+  'approval.request',
+  'question.options',
   'artifact.image',
   'metric.token',
   'workbench.summary',

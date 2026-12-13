@@ -1064,3 +1064,95 @@
   border-radius: 2px;
   background: currentColor;
 }
+
+// ── Queued follow-ups (0.6.0) ────────────────────────────────────────────
+.chat__send-btn--queue {
+  margin-left: var(--studio-spacing-1, 4px);
+}
+.chat__queue {
+  margin: 0 0 var(--studio-spacing-2, 8px);
+  padding: var(--studio-spacing-2, 8px);
+  border: 1px dashed var(--studio-border-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 8px;
+  background: var(--studio-bg-hover, rgba(255, 255, 255, 0.04));
+}
+.chat__queue-title {
+  margin: 0 0 var(--studio-spacing-1, 4px);
+  font: 600 11px/1.4 var(--font-ui, sans-serif);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--studio-fg-dim, #94a3b8);
+}
+.chat__queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--studio-spacing-1, 4px);
+}
+.chat__queue-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--studio-spacing-2, 8px);
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--studio-bg-elevated, rgba(30, 30, 46, 0.8));
+  color: var(--studio-fg, #e2e8f0);
+  font-size: 13px;
+}
+.chat__queue-order {
+  color: var(--studio-fg-muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+.chat__queue-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat__queue-attachments {
+  color: var(--studio-fg-dim, #94a3b8);
+  font-size: 12px;
+}
+.chat__queue-edit {
+  flex: 1 1 100%;
+  min-height: 2.5em;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: var(--studio-bg-editor, #0d0d1a);
+  border: 1px solid var(--studio-border-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.chat__queue-actions {
+  display: inline-flex;
+  gap: var(--studio-spacing-1, 4px);
+  margin-left: auto;
+}
+.chat__queue-btn {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--studio-border-strong, rgba(255, 255, 255, 0.16));
+  background: transparent;
+  color: var(--studio-fg, #e2e8f0);
+  font-size: 12px;
+  cursor: pointer;
+}
+.chat__queue-btn:hover:not(:disabled) {
+  background: var(--studio-bg-hover, rgba(255, 255, 255, 0.06));
+}
+.chat__queue-btn:focus-visible {
+  outline: 2px solid var(--studio-accent, #d97757);
+  outline-offset: 1px;
+}
+.chat__queue-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.chat__queue-btn--primary {
+  border-color: var(--studio-accent, #d97757);
+  color: var(--studio-accent, #d97757);
+}

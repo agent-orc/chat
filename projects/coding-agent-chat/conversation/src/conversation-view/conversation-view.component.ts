@@ -18,6 +18,14 @@ import { ConversationSessionCardComponent } from '../conversation-session-card/c
 import { PixelProgressComponent } from '../pixel-progress/pixel-progress.component';
 import { PlanChecklistComponent } from '../plan-checklist/plan-checklist.component';
 import {
+  ApprovalBlockComponent,
+  type ApprovalDecidedEvent,
+} from '../approval-block/approval-block.component';
+import {
+  OptionQuestionComponent,
+  type OptionChosenEvent,
+} from '../option-question/option-question.component';
+import {
   ArrowKeyScrollDirective,
   isMessageCollapsible,
   MarkdownImageLightboxDirective,
@@ -35,13 +43,17 @@ import {
   summarizeTurnMetadataSources,
   turnMetadataSourceChips,
   turnMetadataSummaryLabel,
+  type ApprovalDecision,
+  type ChatQueuedFollowUp,
   type MessageContentPayload,
+  type QuestionAnswer,
   type SessionCardData,
   type TurnMetadataOptions,
   type TurnMetadataChip,
 } from 'coding-agent-chat/core';
 import type {
   AgentNeedsInputEvent,
+  ApprovalRequestEvent,
   ArtifactImageEvent,
   ConversationEvent,
   ConversationEventSeverity,
@@ -50,6 +62,7 @@ import type {
   MetricTokenEvent,
   OrchestratorDecisionEvent,
   PlanUpdateEvent,
+  QuestionOptionsEvent,
   RawLineRange,
   RunMarkerEvent,
   RuntimeNoticeEvent,
@@ -164,6 +177,8 @@ type RenderRow =
   | SupervisorWaitGroupRow
   | { kind: 'supervisorWait'; id: string; event: SupervisorWaitEvent }
   | { kind: 'needsInput'; id: string; event: AgentNeedsInputEvent }
+  | { kind: 'approval'; id: string; event: ApprovalRequestEvent }
+  | { kind: 'question'; id: string; event: QuestionOptionsEvent }
   | { kind: 'captureFail'; id: string; event: SystemCaptureFailEvent }
   | { kind: 'parserWarning'; id: string; event: SystemParserWarningEvent }
   | { kind: 'systemStatus'; id: string; event: SystemStatusEvent }
@@ -201,9 +216,18 @@ function isMessageKind(kind: ConversationEvent['kind']): kind is MessageEvent['k
   return MESSAGE_KINDS.has(kind as MessageEvent['kind']);
 }
 
-/** Kinds a streaming host may re-emit under the same id to update a row in place. */
+/**
+ * Kinds a host may re-emit under the same id to update a row in place: live
+ * steps, streaming replies, and interactive blocks re-emitted with their
+ * recorded decision or answer.
+ */
 function isLiveUpdatable(event: ConversationEvent): boolean {
-  return event.kind === 'toolBurst' || isMessageKind(event.kind);
+  return (
+    event.kind === 'toolBurst' ||
+    event.kind === 'approval.request' ||
+    event.kind === 'question.options' ||
+    isMessageKind(event.kind)
+  );
 }
 
 /** Summary label of a folded step run, e.g. `3 steps · 11.2 s`. */
@@ -271,6 +295,8 @@ function classifyMessageBody(body: string): ClassifiedBody {
     ConversationSessionCardComponent,
     PixelProgressComponent,
     PlanChecklistComponent,
+    ApprovalBlockComponent,
+    OptionQuestionComponent,
     ModelLevelIndicatorComponent,
     TurnMetadataLineComponent,
     TooltipDirective,
@@ -302,7 +328,18 @@ export class ConversationViewComponent {
     ),
   );
   readonly isRunning = input<boolean>(false);
-  readonly queuedFollowUp = input<boolean>(false);
+  /**
+   * Queued follow-ups. `true` shows the "Queued" status strip (legacy
+   * boolean); a list additionally renders each queued message, oldest
+   * first, below the feed. The composer owns the Send now / Edit / Remove
+   * controls; this view only shows what is waiting.
+   */
+  readonly queuedFollowUp = input<boolean | readonly ChatQueuedFollowUp[]>(false);
+  /** The queued follow-ups as a list (empty for the boolean form). */
+  readonly queuedFollowUps = computed<readonly ChatQueuedFollowUp[]>(() => {
+    const value = this.queuedFollowUp();
+    return Array.isArray(value) ? value : [];
+  });
   readonly variant = input<'framed' | 'embedded'>('embedded');
   readonly showHeader = input<boolean>(true);
   readonly toolsVisible = input<boolean | null>(null);
@@ -330,6 +367,18 @@ export class ConversationViewComponent {
   readonly openFollowUp = output<string>();
   /** Raised when a rendered tool output hit is clicked. The host may open a richer file viewer later. */
   readonly openSourceLocation = output<ToolOutputHit & { rawRange: RawLineRange }>();
+  /** One decision per `approval.request` block. */
+  readonly approvalDecided = output<ApprovalDecidedEvent>();
+  /** One answer per `question.options` block. */
+  readonly optionChosen = output<OptionChosenEvent>();
+
+  /**
+   * Decisions and answers given in this view, by event id. Kept here rather
+   * than only in the block so a block re-created by virtualisation or a
+   * re-emitted event stays read-only and never emits a second time.
+   */
+  readonly localApprovalDecisions = signal<ReadonlyMap<string, ApprovalDecision>>(new Map());
+  readonly localQuestionAnswers = signal<ReadonlyMap<string, QuestionAnswer>>(new Map());
 
   private readonly expandedItems = signal<ReadonlySet<string>>(readExpandedMessageIds());
   private readonly expandedWaitGroups = signal<ReadonlySet<string>>(new Set());
@@ -756,6 +805,12 @@ export class ConversationViewComponent {
         case 'agent.needsInput':
           out.push({ kind: 'needsInput', id: e.id, event: e });
           break;
+        case 'approval.request':
+          out.push({ kind: 'approval', id: e.id, event: e });
+          break;
+        case 'question.options':
+          out.push({ kind: 'question', id: e.id, event: e });
+          break;
         case 'system.captureFail':
           out.push({ kind: 'captureFail', id: e.id, event: e });
           break;
@@ -933,9 +988,26 @@ export class ConversationViewComponent {
 
   readonly statusKind = computed<'working' | 'queued' | null>(() => {
     if (this.isRunning()) return 'working';
-    if (this.queuedFollowUp()) return 'queued';
+    if (this.queuedFollowUp() === true || this.queuedFollowUps().length > 0) return 'queued';
     return null;
   });
+
+  onApprovalDecided(event: ApprovalDecidedEvent): void {
+    if (this.localApprovalDecisions().has(event.id)) return;
+    const decision: ApprovalDecision = { decision: event.decision };
+    if (event.editedFields) decision.editedFields = event.editedFields;
+    this.localApprovalDecisions.update((map) => new Map(map).set(event.id, decision));
+    this.approvalDecided.emit(event);
+  }
+
+  onOptionChosen(event: OptionChosenEvent): void {
+    if (this.localQuestionAnswers().has(event.id)) return;
+    const answer: QuestionAnswer = event.optionId
+      ? { optionId: event.optionId }
+      : { text: event.text };
+    this.localQuestionAnswers.update((map) => new Map(map).set(event.id, answer));
+    this.optionChosen.emit(event);
+  }
 
   /**
    * Model / thinking level of the most recent event that names one — the

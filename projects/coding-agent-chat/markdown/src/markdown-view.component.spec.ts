@@ -12,6 +12,8 @@ import {
 } from './inline-reference.token';
 import type { InlineReferenceMatch, MarkdownTaskReference } from './markdown-utils';
 import { MarkdownViewComponent } from './markdown-view.component';
+import type { MermaidApi } from './mermaid-diagram';
+import { CAC_MERMAID_LOADER } from './mermaid-loader.token';
 
 /** A minimal host slot component: renders the matched token in a marked chip. */
 @Component({
@@ -278,5 +280,47 @@ describe('MarkdownViewComponent', () => {
       const chips = el.querySelectorAll('test-inline-chip mark');
       expect(Array.from(chips).map((c) => c.textContent)).toEqual(['CAR-2', 'CAR-3']);
     });
+  });
+});
+
+describe('MarkdownViewComponent mermaid diagrams', () => {
+  function withLoader(loader: () => Promise<MermaidApi | null>): void {
+    TestBed.configureTestingModule({ providers: [{ provide: CAC_MERMAID_LOADER, useValue: loader }] });
+  }
+
+  async function settle(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    // Let the lazily loaded renderer finish its async render.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  it('loads Mermaid only for a message with a mermaid fence and renders it', async () => {
+    const render = vi.fn(async () => ({ svg: '<svg data-test-diagram="1"></svg>' }));
+    const loader = vi.fn(async () => ({ initialize: vi.fn(), render }) as MermaidApi);
+    withLoader(loader);
+
+    const fixture = TestBed.createComponent(MarkdownViewComponent);
+    fixture.componentRef.setInput('source', 'No diagram here.\n\n```ts\nconst a = 1;\n```');
+    await settle(fixture);
+    expect(loader).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('source', '```mermaid\ngraph TD\n  A --> B\n```');
+    await settle(fixture);
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(render).toHaveBeenCalledWith(expect.any(String), 'graph TD\n  A --> B');
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.cac-mermaid [role="img"] svg')).not.toBeNull();
+    expect(el.querySelector('.cac-mermaid details pre')?.textContent).toBe('graph TD\n  A --> B');
+  });
+
+  it('keeps the source when the host disables Mermaid', async () => {
+    withLoader(async () => null);
+    const fixture = TestBed.createComponent(MarkdownViewComponent);
+    fixture.componentRef.setInput('source', '```mermaid\ngraph TD\n  A --> B\n```');
+    await settle(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.cac-mermaid')).toBeNull();
+    expect(el.querySelector('pre[data-lang="mermaid"]')?.textContent).toBe('graph TD\n  A --> B');
   });
 });

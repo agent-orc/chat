@@ -386,7 +386,9 @@ function renderCodeBlock(source: string, lang: string | null, options: MarkdownI
   // Only attach md-code* classes when a language is present, otherwise
   // keep the historical `<pre><code>` shape (pinned by spec tests +
   // any downstream consumer that grep'd on the literal markup).
-  if (!options.codeLineNumbers || codeLines.length <= threshold) {
+  // Mermaid fences keep the plain shape: `<cac-markdown>` reads their text
+  // back as diagram source, which line-number gutters would corrupt.
+  if (!options.codeLineNumbers || codeLines.length <= threshold || lang === 'mermaid') {
     const inner = highlighted ? highlighted.join('\n') : escapeHtml(source);
     if (!hasLang) {
       return `<pre><code>${inner}</code></pre>`;

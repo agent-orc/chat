@@ -9,12 +9,14 @@ import { vi } from 'vitest';
 import { CHAT_TURN_METADATA_OPTIONS, StickToBottomDirective } from 'coding-agent-chat/shared';
 
 import type {
+  ApprovalRequestEvent,
   ArtifactImageEvent,
   ConversationEvent,
   MessageEvent,
   OrchestratorDecisionEvent,
   PlanItem,
   PlanUpdateEvent,
+  QuestionOptionsEvent,
   RawLineRange,
   RunMarkerEvent,
   SupervisorWaitEvent,
@@ -1143,5 +1145,183 @@ describe('ConversationViewComponent live steps and streaming', () => {
     expect(
       host(fixture).querySelector('[data-testid="conversation-metadata-summary"]')?.textContent,
     ).toContain('1 turn');
+  });
+});
+
+describe('ConversationViewComponent interactive blocks and queued follow-ups', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  const host = (fixture: { nativeElement: unknown }): HTMLElement =>
+    fixture.nativeElement as HTMLElement;
+  const testIds = (fixture: { nativeElement: unknown }, id: string): HTMLElement[] =>
+    Array.from(host(fixture).querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
+
+  const approval = (
+    overrides: Partial<Omit<ApprovalRequestEvent, 'kind'>> = {},
+  ): ApprovalRequestEvent => ({
+    id: 'approval-1',
+    kind: 'approval.request',
+    timestamp: nextTs(),
+    rawRange: RANGE,
+    title: 'Create card "Fix login"',
+    summary: 'Creates a **new card** in the backlog.',
+    risk: 'high',
+    fields: [
+      { id: 'title', label: 'Title', value: 'Fix login' },
+      { id: 'lane', label: 'Lane', value: 'backlog', editable: false },
+    ],
+    ...overrides,
+  });
+
+  const question = (
+    overrides: Partial<Omit<QuestionOptionsEvent, 'kind'>> = {},
+  ): QuestionOptionsEvent => ({
+    id: 'question-1',
+    kind: 'question.options',
+    timestamp: nextTs(),
+    rawRange: RANGE,
+    question: 'Which database should the service use?',
+    options: [
+      { id: 'pg', label: 'PostgreSQL', recommended: true, description: 'Already in the stack' },
+      { id: 'sqlite', label: 'SQLite' },
+      { id: 'mongo', label: 'MongoDB' },
+    ],
+    allowFreeText: true,
+    ...overrides,
+  });
+
+  it('renders an approval block with title, risk, summary and fields', async () => {
+    const fixture = await render([approval()]);
+    const block = testIds(fixture, 'approval-block')[0];
+    expect(block.getAttribute('data-risk')).toBe('high');
+    expect(block.querySelector('h3')?.textContent).toContain('Create card "Fix login"');
+    expect(block.getAttribute('aria-labelledby')).toBe(block.querySelector('h3')?.id);
+    expect(testIds(fixture, 'approval-risk')[0].textContent?.trim()).toBe('High risk');
+    expect(block.querySelector('.markdown-body strong')?.textContent).toBe('new card');
+    expect(block.querySelectorAll('[data-field-id]')).toHaveLength(2);
+    for (const id of ['approval-approve', 'approval-edit', 'approval-reject']) {
+      expect(testIds(fixture, id)[0].getAttribute('type')).toBe('button');
+    }
+  });
+
+  it('emits one decision per block and then renders it read-only', async () => {
+    const fixture = await render([approval()]);
+    const decisions: unknown[] = [];
+    fixture.componentInstance.approvalDecided.subscribe((e) => decisions.push(e));
+
+    testIds(fixture, 'approval-reject')[0].click();
+    await fixture.whenStable();
+    expect(decisions).toEqual([{ id: 'approval-1', decision: 'reject' }]);
+    expect(testIds(fixture, 'approval-approve')).toHaveLength(0);
+    expect(testIds(fixture, 'approval-outcome')[0].textContent).toContain('Rejected');
+
+    // The host re-emits the same block (e.g. a streaming refresh): still decided, no second emit.
+    fixture.componentRef.setInput('events', [approval()]);
+    await fixture.whenStable();
+    expect(testIds(fixture, 'approval-approve')).toHaveLength(0);
+    expect(decisions).toHaveLength(1);
+  });
+
+  it('edits only editable fields and approves with the changed values', async () => {
+    const fixture = await render([approval()]);
+    const decisions: unknown[] = [];
+    fixture.componentInstance.approvalDecided.subscribe((e) => decisions.push(e));
+    testIds(fixture, 'approval-edit')[0].click();
+    await fixture.whenStable();
+
+    const inputs = testIds(fixture, 'approval-field-input') as HTMLInputElement[];
+    expect(inputs).toHaveLength(1);
+    const label = host(fixture).querySelector(`label[for="${inputs[0].id}"]`);
+    expect(label?.textContent?.trim()).toBe('Title');
+    inputs[0].value = 'Fix login on Safari';
+    inputs[0].dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    const approve = testIds(fixture, 'approval-approve')[0];
+    expect(approve.textContent?.trim()).toBe('Approve with changes');
+    approve.click();
+    await fixture.whenStable();
+
+    expect(decisions).toEqual([
+      { id: 'approval-1', decision: 'approve', editedFields: { title: 'Fix login on Safari' } },
+    ]);
+    expect(testIds(fixture, 'approval-outcome')[0].textContent).toContain('Approved with changes');
+    expect(host(fixture).querySelector('[data-field-id="title"]')?.textContent).toContain(
+      'Fix login on Safari',
+    );
+  });
+
+  it('renders a block that arrives already decided as read-only', async () => {
+    const fixture = await render([approval({ decision: { decision: 'approve' } })]);
+    expect(testIds(fixture, 'approval-approve')).toHaveLength(0);
+    expect(testIds(fixture, 'approval-outcome')[0].textContent).toContain('Approved');
+  });
+
+  it('renders option buttons with one recommended option and emits the choice once', async () => {
+    const fixture = await render([question()]);
+    const chosen: unknown[] = [];
+    fixture.componentInstance.optionChosen.subscribe((e) => chosen.push(e));
+    const options = testIds(fixture, 'option-question-option');
+    expect(options.map((o) => o.getAttribute('data-option-id'))).toEqual(['pg', 'sqlite', 'mongo']);
+    expect(options[0].getAttribute('aria-label')).toBe(
+      'PostgreSQL, recommended, Already in the stack',
+    );
+    const group = host(fixture).querySelector('[role="group"]')!;
+    expect(
+      host(fixture).querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent,
+    ).toContain('Which database');
+
+    options[1].click();
+    options[2].click();
+    await fixture.whenStable();
+    expect(chosen).toEqual([{ id: 'question-1', optionId: 'sqlite' }]);
+    expect(testIds(fixture, 'option-question-option')).toHaveLength(0);
+    expect(testIds(fixture, 'option-question-answer')[0].textContent).toContain('SQLite');
+  });
+
+  it('accepts a free-text answer once', async () => {
+    const fixture = await render([question()]);
+    const chosen: unknown[] = [];
+    fixture.componentInstance.optionChosen.subscribe((e) => chosen.push(e));
+    const input = testIds(fixture, 'option-question-free-text')[0] as HTMLInputElement;
+    expect(input.getAttribute('aria-label')).toContain('Your own answer');
+    input.value = 'DuckDB';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    testIds(fixture, 'option-question-free-send')[0].click();
+    await fixture.whenStable();
+    expect(chosen).toEqual([{ id: 'question-1', text: 'DuckDB' }]);
+    expect(testIds(fixture, 'option-question-answer')[0].textContent).toContain('DuckDB');
+  });
+
+  it('shows a recorded answer and hides the free-text field when not allowed', async () => {
+    const answered = await render([question({ answer: { optionId: 'pg' } })]);
+    expect(testIds(answered, 'option-question-answer')[0].textContent).toContain('PostgreSQL');
+    const noFree = await render([question({ id: 'q2', allowFreeText: false })]);
+    expect(testIds(noFree, 'option-question-free-text')).toHaveLength(0);
+  });
+
+  it('accepts a list of queued follow-ups and renders them in order', async () => {
+    const fixture = await render([msg('message.user', 'Start the migration')], {
+      queuedFollowUp: [
+        { id: 'fu-1', text: 'first' },
+        { id: 'fu-2', text: 'second' },
+      ],
+    });
+    const items = testIds(fixture, 'conversation-queued-item');
+    expect(items.map((i) => i.getAttribute('data-follow-up-id'))).toEqual(['fu-1', 'fu-2']);
+    expect(testIds(fixture, 'conversation-queued')[0].getAttribute('aria-label')).toBe(
+      'Queued follow-ups: 2',
+    );
+    expect(fixture.componentInstance.statusKind()).toBe('queued');
+  });
+
+  it('keeps the boolean queued status and shows no list for it', async () => {
+    const fixture = await render([msg('message.user', 'Start')], { queuedFollowUp: true });
+    expect(fixture.componentInstance.statusKind()).toBe('queued');
+    expect(testIds(fixture, 'conversation-queued')).toHaveLength(0);
+    const empty = await render([], { queuedFollowUp: [] });
+    expect(empty.componentInstance.statusKind()).toBeNull();
   });
 });

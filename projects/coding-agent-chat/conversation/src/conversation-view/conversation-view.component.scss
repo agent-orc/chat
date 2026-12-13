@@ -1247,3 +1247,45 @@
     animation: none;
   }
 }
+
+// ── Interactive blocks and queued follow-ups (0.6.0) ─────────────────────
+.conv__row--interactive {
+  display: block;
+}
+.conv__row--interactive > * {
+  width: 100%;
+}
+.conv__queued {
+  margin: 6px 0 0;
+}
+.conv__queued-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.conv__queued-item {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  max-width: 85%;
+  padding: 4px 8px;
+  border: 1px dashed var(--studio-border-strong, rgba(255, 255, 255, 0.16));
+  border-radius: 8px;
+  color: var(--studio-fg-dim, #94a3b8);
+  font-size: 12px;
+}
+.conv__queued-chip {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--severity-pending, #c4b5fd);
+}
+.conv__queued-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

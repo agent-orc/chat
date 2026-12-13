@@ -33,6 +33,7 @@
     "highlight.js": "^11.11.1",
     "lowlight": "^3.3.0",
     "marked": "^18.0.3",
+    "mermaid": "^11.17.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

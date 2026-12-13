@@ -36,6 +36,7 @@ import {
 import {
   LAB_CONVERSATION_EVENTS,
   LAB_IMAGE_EVENTS,
+  LAB_INTERACTIVE_EVENTS,
   LAB_TURN_METADATA_MESSAGES,
   LAB_TURN_METADATA_EVENTS,
 } from './lab-fixtures';
@@ -345,6 +346,14 @@ export const LAB_SCENARIOS: readonly LabScenario[] = [
     description:
       'Rendered image artifacts and an inline Markdown image. Click to open the lightbox; arrow keys navigate and Escape closes it. The CHAT_MEDIA_LIGHTBOX host seam provides the overlay.',
     events: LAB_IMAGE_EVENTS,
+  },
+  {
+    id: 'interactive-blocks',
+    kind: 'events',
+    title: 'Approval, option question + mermaid',
+    description:
+      'The 0.6.0 interactive blocks: a mermaid diagram rendered lazily with its source one click away, an approval request with Approve / Edit / Reject, and an option question with a recommended option and free text. Each block answers once and then turns read-only.',
+    events: LAB_INTERACTIVE_EVENTS,
   },
   {
     id: 'happy-path',

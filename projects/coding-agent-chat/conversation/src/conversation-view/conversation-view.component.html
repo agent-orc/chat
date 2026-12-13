@@ -565,6 +565,26 @@
             </li>
           }
 
+          @case ('approval') {
+            <li class="conv__row conv__row--interactive" data-testid="conversation-approval">
+              <cac-approval-block
+                [event]="row.event"
+                [decision]="localApprovalDecisions().get(row.id) ?? null"
+                (decided)="onApprovalDecided($event)"
+              />
+            </li>
+          }
+
+          @case ('question') {
+            <li class="conv__row conv__row--interactive" data-testid="conversation-question">
+              <cac-option-question
+                [event]="row.event"
+                [answer]="localQuestionAnswers().get(row.id) ?? null"
+                (chosen)="onOptionChosen($event)"
+              />
+            </li>
+          }
+
           @case ('captureFail') {
             <li
               class="conv__row conv__row--system conv__row--warn"
@@ -750,6 +770,26 @@
         ></li>
       }
     </ol>
+    @if (queuedFollowUps().length > 0) {
+      <section
+        class="conv__queued"
+        data-testid="conversation-queued"
+        [attr.aria-label]="'Queued follow-ups: ' + queuedFollowUps().length"
+      >
+        <ol class="conv__queued-list">
+          @for (item of queuedFollowUps(); track item.id) {
+            <li
+              class="conv__queued-item"
+              data-testid="conversation-queued-item"
+              [attr.data-follow-up-id]="item.id"
+            >
+              <span class="conv__queued-chip">Queued</span>
+              <span class="conv__queued-text">{{ item.text }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
     <!-- Persistent live region: it must exist BEFORE a status appears, or
          screen readers never announce the transition. The visual strip below
          stays decorative. -->

@@ -25,3 +25,29 @@
 :host > .markdown-body {
   background: transparent;
 }
+
+// Mermaid diagrams are inserted after render (see mermaid-diagram.ts), so
+// they sit outside the emulated view encapsulation.
+:host ::ng-deep .cac-mermaid {
+  margin: 0.5em 0;
+}
+:host ::ng-deep .cac-mermaid__diagram {
+  overflow-x: auto;
+  color: var(--studio-fg, inherit);
+}
+:host ::ng-deep .cac-mermaid__diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+:host ::ng-deep .cac-mermaid__source > summary {
+  cursor: pointer;
+  font-size: 0.85em;
+  color: var(--studio-fg-dim, inherit);
+}
+:host ::ng-deep .cac-mermaid__source > summary:focus-visible {
+  outline: 2px solid var(--studio-accent, #d97757);
+  outline-offset: 1px;
+}
+:host ::ng-deep pre[data-mermaid-state='loading'] {
+  opacity: 0.7;
+}

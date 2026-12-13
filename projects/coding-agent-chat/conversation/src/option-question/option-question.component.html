@@ -1,0 +1,63 @@
+<section
+  class="question"
+  data-testid="option-question"
+  [attr.data-state]="answered() ? 'answered' : 'open'"
+  [attr.aria-labelledby]="idPrefix + '-q'"
+>
+  <p class="question__text" [id]="idPrefix + '-q'">
+    <span class="question__glyph" aria-hidden="true">❓</span>
+    {{ event().question }}
+  </p>
+
+  @if (answered()) {
+    <p class="question__answer" data-testid="option-question-answer" role="status">
+      <span class="question__answer-label">{{
+        effectiveAnswer()!.optionId ? 'Chosen:' : 'Answered:'
+      }}</span>
+      <span class="question__answer-value">{{ answerLabel() }}</span>
+    </p>
+  } @else {
+    <div class="question__options" role="group" [attr.aria-labelledby]="idPrefix + '-q'">
+      @for (option of options(); track option.id) {
+        <button
+          type="button"
+          class="question__option"
+          data-testid="option-question-option"
+          [class.question__option--recommended]="option.recommended"
+          [attr.data-option-id]="option.id"
+          [attr.aria-label]="optionAriaLabel(option)"
+          (click)="choose(option)"
+        >
+          <span class="question__option-label">{{ option.label }}</span>
+          @if (option.recommended) {
+            <span class="question__badge" aria-hidden="true">Recommended</span>
+          }
+          @if (option.description) {
+            <span class="question__option-desc" aria-hidden="true">{{ option.description }}</span>
+          }
+        </button>
+      }
+    </div>
+    @if (event().allowFreeText) {
+      <form class="question__free" (submit)="submitFreeText($event)">
+        <input
+          class="question__free-input"
+          data-testid="option-question-free-text"
+          type="text"
+          [attr.aria-label]="'Your own answer to: ' + event().question"
+          [placeholder]="event().freeTextPlaceholder ?? 'Or type your own answer'"
+          [value]="freeText()"
+          (input)="onFreeTextInput($event)"
+        />
+        <button
+          type="submit"
+          class="question__free-send"
+          data-testid="option-question-free-send"
+          [disabled]="!freeText().trim()"
+        >
+          Answer
+        </button>
+      </form>
+    }
+  }
+</section>

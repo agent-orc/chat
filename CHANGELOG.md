@@ -9,6 +9,49 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
+### Added
+
+- Queued follow-ups in `<cac-chat>`: `allowInputWhilePending` keeps the draft
+  usable during a pending reply and turns submit into `followUpQueued`
+  (`ChatQueuedFollowUp`). The host passes its queue back through
+  `queuedFollowUps`; each item renders with Send now, Edit (inline, Enter
+  saves, Esc cancels) and Remove and emits `followUpSendNow {id}`,
+  `followUpEdited {id, text}` or `followUpRemoved {id}`. New `queueLabel`
+  input. Pure queue helpers in `coding-agent-chat/core`: `enqueueFollowUp`,
+  `editFollowUp`, `removeFollowUp`, `takeFollowUp`, `nextFollowUp`,
+  `createFollowUpId`.
+- `<cac-conversation-view>` `queuedFollowUp` accepts a `ChatQueuedFollowUp[]`
+  and lists the queued messages below the feed; `true` keeps working as before.
+- `approval.request` event kind (`ApprovalRequestEvent`: title, markdown
+  summary, fields, risk level, optional recorded decision) rendered by the new
+  `<cac-approval-block>` with Approve, Edit and Reject. The conversation view
+  emits `approvalDecided {id, decision: 'approve' | 'reject', editedFields?}`
+  once per block; a decided block is read-only.
+- `question.options` event kind (`QuestionOptionsEvent`: question, 2 to 6
+  options with one optional recommended, optional free text, optional recorded
+  answer) rendered by the new `<cac-option-question>`. The conversation view
+  emits `optionChosen {id, optionId?, text?}` once and then shows the choice.
+  `normalizeQuestionOptions`, `QUESTION_OPTIONS_MIN` and `QUESTION_OPTIONS_MAX`
+  in `coding-agent-chat/core`.
+- Mermaid diagrams in `<cac-markdown>`: ` ```mermaid ` fences render as
+  diagrams, with Mermaid loaded lazily (dynamic import) only when a body
+  contains one, `securityLevel: 'strict'`, colours from the `--studio-*` theme
+  tokens, and the source as fallback and in a "Diagram source" disclosure.
+  `CAC_MERMAID_LOADER` lets hosts replace or disable the loader;
+  `renderMermaidBlocks` and `mermaidThemeVariables` are exported.
+- Conversation Lab scenario "Approval, option question + mermaid".
+
+### Changed
+
+- `mermaid` (`^11.17.2`) is a new runtime dependency of the package. It is only
+  fetched by the browser when a diagram is shown.
+- Approval and question events re-emitted with the same id update their row
+  in place, like live tool steps and streaming messages.
+- Mermaid fences always use the plain code shape (no line-number gutter), so
+  their text stays the diagram source.
+
 ## [0.5.1] - 2026-12-13
 
 ### Added

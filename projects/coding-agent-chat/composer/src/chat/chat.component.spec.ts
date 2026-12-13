@@ -885,3 +885,134 @@ describe('ChatComponent stop and streaming', () => {
     );
   });
 });
+
+describe('ChatComponent queued follow-ups', () => {
+  const queued = [
+    { id: 'fu-1', text: 'first follow-up' },
+    { id: 'fu-2', text: 'second follow-up' },
+    { id: 'fu-3', text: 'third follow-up' },
+  ];
+
+  async function typeDraft(fixture: ComponentFixture<ChatComponent>, text: string): Promise<void> {
+    const textarea = query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!;
+    textarea.value = text;
+    textarea.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  it('keeps the draft enabled while pending and queues instead of sending', async () => {
+    const fixture = await createChat({
+      pending: true,
+      disabled: true,
+      stoppable: true,
+      allowInputWhilePending: true,
+    });
+    const submitted: ChatSubmitEvent[] = [];
+    const queuedOut: { id: string; text: string }[] = [];
+    fixture.componentInstance.submitMessage.subscribe((e) => submitted.push(e));
+    fixture.componentInstance.followUpQueued.subscribe((e) => queuedOut.push(e));
+
+    const textarea = query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!;
+    expect(textarea.disabled).toBe(false);
+    expect(query(fixture, '[data-testid="chat-stop"]')).not.toBeNull();
+    await typeDraft(fixture, 'also check the tests');
+    const queueButton = query<HTMLButtonElement>(fixture, '[data-testid="chat-queue-submit"]')!;
+    expect(queueButton.disabled).toBe(false);
+    expect(queueButton.getAttribute('aria-label')).toContain('Queue');
+    queueButton.click();
+    await fixture.whenStable();
+
+    expect(submitted).toHaveLength(0);
+    expect(queuedOut).toHaveLength(1);
+    expect(queuedOut[0].text).toBe('also check the tests');
+    expect(queuedOut[0].id).toMatch(/^fu-/);
+    expect(textarea.value).toBe('');
+  });
+
+  it('still locks the draft while pending without allowInputWhilePending', async () => {
+    const fixture = await createChat({ pending: true, disabled: true });
+    expect(query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!.disabled).toBe(true);
+    expect(query(fixture, '[data-testid="chat-queue-submit"]')).toBeNull();
+  });
+
+  it('sends normally once the reply is no longer pending', async () => {
+    const fixture = await createChat({ allowInputWhilePending: true });
+    const submitted: ChatSubmitEvent[] = [];
+    let queuedCount = 0;
+    fixture.componentInstance.submitMessage.subscribe((e) => submitted.push(e));
+    fixture.componentInstance.followUpQueued.subscribe(() => queuedCount++);
+    await typeDraft(fixture, 'hello');
+    query<HTMLButtonElement>(fixture, '[data-testid="chat-send"]')!.click();
+    expect(submitted.map((e) => e.text)).toEqual(['hello']);
+    expect(queuedCount).toBe(0);
+  });
+
+  it('renders queued follow-ups in the given order with labelled actions', async () => {
+    const fixture = await createChat({ pending: true, queuedFollowUps: queued });
+    const items = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="chat-queue-text"]'),
+    ).map((el) => el.textContent?.trim());
+    expect(items).toEqual(['first follow-up', 'second follow-up', 'third follow-up']);
+    const section = query<HTMLElement>(fixture, '[data-testid="chat-queue"]')!;
+    const titleId = section.getAttribute('aria-labelledby')!;
+    expect(section.querySelector(`#${titleId}`)?.textContent).toContain('Queued · 3');
+    const sendNow = query<HTMLButtonElement>(fixture, '[data-testid="chat-queue-send-now"]')!;
+    expect(sendNow.getAttribute('aria-label')).toBe('Send now: first follow-up');
+    expect(sendNow.type).toBe('button');
+
+    fixture.componentRef.setInput('queuedFollowUps', [queued[2], queued[0]]);
+    await fixture.whenStable();
+    const reordered = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="chat-queue-item"]'),
+    ).map((el) => el.getAttribute('data-follow-up-id'));
+    expect(reordered).toEqual(['fu-3', 'fu-1']);
+  });
+
+  it('emits typed Send now and Remove outputs for the clicked item', async () => {
+    const fixture = await createChat({ pending: true, queuedFollowUps: queued });
+    const sendNow: string[] = [];
+    const removed: string[] = [];
+    fixture.componentInstance.followUpSendNow.subscribe((e) => sendNow.push(e.id));
+    fixture.componentInstance.followUpRemoved.subscribe((e) => removed.push(e.id));
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelectorAll<HTMLButtonElement>('[data-testid="chat-queue-send-now"]')[1].click();
+    host.querySelectorAll<HTMLButtonElement>('[data-testid="chat-queue-remove"]')[2].click();
+    expect(sendNow).toEqual(['fu-2']);
+    expect(removed).toEqual(['fu-3']);
+  });
+
+  it('edits a queued follow-up inline and emits the new text once', async () => {
+    const fixture = await createChat({ pending: true, stoppable: true, queuedFollowUps: queued });
+    const edits: { id: string; text: string }[] = [];
+    let stops = 0;
+    fixture.componentInstance.followUpEdited.subscribe((e) => edits.push(e));
+    fixture.componentInstance.stopRequested.subscribe(() => stops++);
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelectorAll<HTMLButtonElement>('[data-testid="chat-queue-edit"]')[0].click();
+    await fixture.whenStable();
+
+    const editor = query<HTMLTextAreaElement>(fixture, '[data-testid="chat-queue-edit-input"]')!;
+    expect(editor.getAttribute('aria-label')).toBe('Edit queued message 1');
+    expect(editor.value).toBe('first follow-up');
+    editor.value = 'first follow-up, rephrased';
+    editor.dispatchEvent(new Event('input'));
+    editor.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+
+    expect(edits).toEqual([{ id: 'fu-1', text: 'first follow-up, rephrased' }]);
+    expect(query(fixture, '[data-testid="chat-queue-edit-input"]')).toBeNull();
+
+    // Esc cancels the editor without stopping the reply or emitting an edit.
+    host.querySelectorAll<HTMLButtonElement>('[data-testid="chat-queue-edit"]')[1].click();
+    await fixture.whenStable();
+    query<HTMLTextAreaElement>(fixture, '[data-testid="chat-queue-edit-input"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+    expect(query(fixture, '[data-testid="chat-queue-edit-input"]')).toBeNull();
+    expect(edits).toHaveLength(1);
+    expect(stops).toBe(0);
+  });
+});

@@ -14,6 +14,8 @@ import {
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { MarkdownImageLightboxDirective } from 'coding-agent-chat/shared';
 import { CHAT_TASK_REFERENCE_PROVIDER } from './chat-task-reference.token';
+import { CAC_MERMAID_LOADER } from './mermaid-loader.token';
+import { renderMermaidBlocks } from './mermaid-diagram';
 import {
   INLINE_REFERENCE_RENDERERS,
   type InlineReferenceMatcher,
@@ -137,6 +139,7 @@ export class MarkdownViewComponent {
    * do not opt in.
    */
   private readonly inlineMatchers = inject(INLINE_REFERENCE_RENDERERS);
+  private readonly mermaidLoader = inject(CAC_MERMAID_LOADER);
   private readonly viewContainer = inject(ViewContainerRef);
   private readonly bodyRef = viewChild<ElementRef<HTMLElement>>('body');
   /** Live host components currently slotted into the rendered body. */
@@ -149,9 +152,25 @@ export class MarkdownViewComponent {
       afterRenderEffect(() => this.hydrateInlineReferences());
       inject(DestroyRef).onDestroy(() => this.clearSlotted());
     }
+    // Mermaid fences: render after the body is in the DOM. The loader runs
+    // only when the current body contains a diagram, so other messages never
+    // fetch Mermaid.
+    afterRenderEffect(() => {
+      this.safeHtml();
+      if (!this.hasMermaid()) return;
+      const host = this.bodyRef()?.nativeElement;
+      if (host) void renderMermaidBlocks(host, this.mermaidLoader);
+    });
   }
 
-  readonly safeHtml = computed<SafeHtml>(() => {
+  /** True when the rendered body contains at least one ```mermaid block. */
+  readonly hasMermaid = computed(() => this.renderedHtml().includes('data-lang="mermaid"'));
+
+  readonly safeHtml = computed<SafeHtml>(() =>
+    this.sanitizer.bypassSecurityTrustHtml(this.renderedHtml()),
+  );
+
+  private readonly renderedHtml = computed<string>(() => {
     const references = this.taskReferences.markdownReferences();
     const preRendered = this.html();
     let html: string;
@@ -171,7 +190,7 @@ export class MarkdownViewComponent {
     if (this.inlineMatchers.length) {
       html = injectInlineReferenceMarkers(html, this.inlineMatchers);
     }
-    return this.sanitizer.bypassSecurityTrustHtml(html);
+    return html;
   });
 
   /**

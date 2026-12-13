@@ -38,6 +38,10 @@ import {
   ChatSubmitEvent,
   ChatToolbarItem,
   ChatTurnProvenance,
+  createFollowUpId,
+  type ChatFollowUpEdit,
+  type ChatFollowUpRef,
+  type ChatQueuedFollowUp,
   summarizeTurnMetadataSources,
   turnMetadataSourceChips,
   turnMetadataSummaryLabel,
@@ -113,6 +117,8 @@ interface MessageDetailRow {
 }
 
 type RenderedItem = RenderedMessage | RenderedEvent;
+
+let chatInstanceCounter = 0;
 
 /**
  * Reusable chat surface. Pure presentation layer: owns the draft and
@@ -251,6 +257,40 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   readonly stopRequested = output<void>();
   /** True while the composer's primary action is Stop instead of Send. */
   readonly showStop = computed(() => this.pending() && this.stoppable());
+
+  /**
+   * Keep the composer usable while a reply is pending. Submitting during a
+   * pending reply then emits {@link followUpQueued} instead of
+   * {@link submitMessage}, and the draft stays editable even when the host
+   * set {@link disabled} for the duration of the reply.
+   */
+  readonly allowInputWhilePending = input<boolean>(false);
+  /** Visible label of the submit button while it queues a follow-up. */
+  readonly queueLabel = input<string>('Queue');
+  /**
+   * Follow-ups the host has queued, oldest first. The composer renders them
+   * above the draft with Send now, Edit and Remove; the host owns the list
+   * (see `enqueueFollowUp` and friends in `coding-agent-chat/core`).
+   */
+  readonly queuedFollowUps = input<readonly ChatQueuedFollowUp[]>([]);
+  /** A draft submitted while pending; the host appends it to its queue. */
+  readonly followUpQueued = output<ChatQueuedFollowUp>();
+  /** Send this queued follow-up now instead of waiting for the turn to end. */
+  readonly followUpSendNow = output<ChatFollowUpRef>();
+  /** New text for a queued follow-up; its position stays the same. */
+  readonly followUpEdited = output<ChatFollowUpEdit>();
+  /** Remove a queued follow-up without sending it. */
+  readonly followUpRemoved = output<ChatFollowUpRef>();
+  /** True while a submit queues a follow-up instead of sending. */
+  readonly queueing = computed(() => this.pending() && this.allowInputWhilePending());
+  /** Draft lock: the host's `disabled`, lifted while follow-ups can be queued. */
+  readonly composerLocked = computed(() => this.disabled() && !this.queueing());
+  /** Id of the queued follow-up being edited inline, if any. */
+  readonly editingFollowUpId = signal<string | null>(null);
+  /** Draft text of the inline follow-up editor. */
+  readonly followUpEditDraft = signal('');
+  /** Per-instance id so two composers on one page label their own queue. */
+  readonly queueTitleId = `cac-chat-queue-${++chatInstanceCounter}`;
   /**
    * Slice E: emitted when the user clicks an inline event card's
    * action affordance (e.g. "Open task" on a /bug confirmation card).
@@ -548,15 +588,76 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
 
   onSubmit(event: Event): void {
     event.preventDefault();
-    if (this.disabled() || !this.canSend()) return;
+    if (this.composerLocked() || !this.canSend()) return;
     const text = this.draftText.trim();
     const attachments = this.drafts();
-    this.submitMessage.emit({ text, attachments });
+    if (this.queueing()) {
+      this.followUpQueued.emit({
+        id: createFollowUpId(),
+        text,
+        attachments,
+        queuedAt: new Date().toISOString(),
+      });
+    } else {
+      this.submitMessage.emit({ text, attachments });
+    }
     this.draftText = '';
     this.drafts.set([]);
     this.attachmentError.set(null);
     this.stickToBottom.set(true);
     queueMicrotask(() => this.inputRef()?.nativeElement.focus());
+  }
+
+  sendFollowUpNow(item: ChatQueuedFollowUp): void {
+    if (this.editingFollowUpId() === item.id) this.cancelFollowUpEdit();
+    this.followUpSendNow.emit({ id: item.id });
+  }
+
+  removeFollowUp(item: ChatQueuedFollowUp): void {
+    if (this.editingFollowUpId() === item.id) this.cancelFollowUpEdit();
+    this.followUpRemoved.emit({ id: item.id });
+  }
+
+  startFollowUpEdit(item: ChatQueuedFollowUp): void {
+    this.editingFollowUpId.set(item.id);
+    this.followUpEditDraft.set(item.text);
+  }
+
+  cancelFollowUpEdit(): void {
+    this.editingFollowUpId.set(null);
+    this.followUpEditDraft.set('');
+  }
+
+  /** Emit the edited text once; unchanged or empty text just closes the editor. */
+  saveFollowUpEdit(item: ChatQueuedFollowUp): void {
+    const text = this.followUpEditDraft().trim();
+    if (!text) return;
+    this.cancelFollowUpEdit();
+    if (text !== item.text) this.followUpEdited.emit({ id: item.id, text });
+  }
+
+  onFollowUpEditKeydown(event: KeyboardEvent, item: ChatQueuedFollowUp): void {
+    // Keep the keys inside the inline editor: Esc must not stop the reply and
+    // arrows must not drive host navigation.
+    event.stopPropagation();
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancelFollowUpEdit();
+    } else if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.saveFollowUpEdit(item);
+    }
+  }
+
+  onFollowUpEditInput(event: Event): void {
+    this.followUpEditDraft.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  /** Short one-line excerpt used in the queued item's accessible names. */
+  followUpExcerpt(item: ChatQueuedFollowUp): string {
+    const line = item.text.replace(/\s+/g, ' ').trim();
+    return line.length > 40 ? `${line.slice(0, 39)}…` : line;
   }
 
   /** Ask the host to stop the pending reply. No-op unless Stop is shown. */
