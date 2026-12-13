@@ -19,6 +19,8 @@ export interface TurnMetadata {
     finishedAt?: string;
     /** Measured elapsed time supplied by the host, in milliseconds. */
     totalMs?: number;
+    /** Measured time the turn waited in a queue before it started, in milliseconds. */
+    queueMs?: number;
   };
   sessionId?: string;
   threadId?: string;
@@ -43,6 +45,7 @@ export type TurnMetadataField =
   | 'durations.firstTokenAt'
   | 'durations.finishedAt'
   | 'durations.totalMs'
+  | 'durations.queueMs'
   | 'sessionId'
   | 'threadId'
   | 'host'
@@ -107,6 +110,7 @@ export function visibleTurnMetadata(
     firstTokenAt: text('durations.firstTokenAt', metadata.durations?.firstTokenAt),
     finishedAt: text('durations.finishedAt', metadata.durations?.finishedAt),
     totalMs: numeric('durations.totalMs', metadata.durations?.totalMs),
+    queueMs: numeric('durations.queueMs', metadata.durations?.queueMs),
   };
   const result: TurnMetadata = {
     provider: text('provider', metadata.provider),
@@ -125,6 +129,10 @@ export function visibleTurnMetadata(
     seat: text('seat', metadata.seat),
   };
   return Object.values(result).some((v) => v !== undefined) ? result : null;
+}
+
+function formatMs(ms: number): string {
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
 function durationMs(durations: TurnMetadata['durations']): number | undefined {
@@ -186,8 +194,15 @@ export function turnMetadataChips(
   if (ms !== undefined)
     chips.push({
       label: 'Duration',
-      value: ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`,
+      value: formatMs(ms),
       title: `Duration ${ms} milliseconds`,
+    });
+  const queueMs = m.durations?.queueMs;
+  if (queueMs !== undefined)
+    chips.push({
+      label: 'Queue',
+      value: formatMs(queueMs),
+      title: `Queued for ${queueMs} milliseconds before the run started`,
     });
   add('Queued', m.durations?.queuedAt);
   add('Started', m.durations?.startedAt);
@@ -212,9 +227,35 @@ export function summarizeTurnMetadata(
   turns: readonly (TurnMetadata | null | undefined)[],
   options: TurnMetadataOptions,
 ): TurnMetadataSummary | null {
-  const visible = turns
-    .map((turn) => visibleTurnMetadata(turn, options))
-    .filter((turn): turn is TurnMetadata => turn !== null);
+  return summarizeVisible(
+    turns.map((turn) => visibleTurnMetadata(turn, options)),
+    turns.length,
+  );
+}
+
+/**
+ * Summarise turns that each carry their own metadata source, such as message
+ * events using the flat {@link TurnMetadataBinding}. Capabilities resolve per
+ * turn, so a binding's own capability flags apply to that turn only.
+ */
+export function summarizeTurnMetadataSources(
+  turns: readonly TurnMetadataSource[],
+  options: TurnMetadataOptions,
+): TurnMetadataSummary | null {
+  return summarizeVisible(
+    turns.map((turn) => {
+      const resolved = resolveTurnMetadata(turn, options);
+      return resolved ? visibleTurnMetadata(resolved.metadata, resolved.options) : null;
+    }),
+    turns.length,
+  );
+}
+
+function summarizeVisible(
+  candidates: readonly (TurnMetadata | null)[],
+  turnCount: number,
+): TurnMetadataSummary | null {
+  const visible = candidates.filter((turn): turn is TurnMetadata => turn !== null);
   if (!visible.length) return null;
   let tokens = 0;
   let tokenReports = 0;
@@ -235,7 +276,7 @@ export function summarizeTurnMetadata(
     }
   }
   return {
-    turns: turns.length,
+    turns: turnCount,
     tokens: tokenReports ? tokens : undefined,
     costs: [...costs].map(([currency, amount]) => ({ currency, amount })),
     averageLatencyMs: latencyReports ? latency / latencyReports : undefined,
@@ -256,4 +297,140 @@ export function turnMetadataSummaryLabel(summary: TurnMetadataSummary | null): s
     parts.push(`average latency ${(summary.averageLatencyMs / 1000).toFixed(1)} s`);
   }
   return parts.join(' · ');
+}
+
+/**
+ * Flat per-turn metadata binding a host can attach to a message instead of
+ * the nested {@link TurnMetadata}. It mirrors the shape the Agent Studio
+ * orchestrator chat produces from its persisted turns (model, effort, tokens,
+ * cost, queue and run durations). Omitted facts stay unknown.
+ */
+export interface TurnMetadataBinding {
+  model?: string;
+  /** Reasoning effort / thinking level the turn ran with. */
+  effort?: string;
+  /** Provider-side thread or session id of the turn. */
+  providerThreadId?: string;
+  /** Execution host (runner) name. */
+  host?: string;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  /** Cost amount in {@link currency}. Shown only together with a currency. */
+  cost?: number;
+  currency?: string;
+  /** Price catalogue the cost was computed from, shown in the cost tooltip. */
+  priceCatalogueVersion?: string;
+  /** Time between queueing and start of the run, in milliseconds. */
+  queueDurationMs?: number;
+  /** Time between start and finish of the run, in milliseconds. */
+  runDurationMs?: number;
+}
+
+/**
+ * Which optional facts of a {@link TurnMetadataBinding} the host can report
+ * for this turn. Model, effort and host are shown whenever present.
+ */
+export interface TurnMetadataBindingCapabilities {
+  tokens: boolean;
+  cost: boolean;
+  reasoningTokens: boolean;
+  queueDuration: boolean;
+  runDuration: boolean;
+  providerThreadId: boolean;
+}
+
+/** Map a flat binding onto the nested metadata and the field capabilities it implies. */
+export function turnMetadataFromBinding(
+  binding: TurnMetadataBinding,
+  capabilities?: TurnMetadataBindingCapabilities | null,
+): { metadata: TurnMetadata; capabilities: TurnMetadataCapabilities } {
+  const can = capabilities ?? {
+    tokens: binding.inputTokens !== undefined || binding.outputTokens !== undefined,
+    cost: binding.cost !== undefined,
+    reasoningTokens: binding.reasoningTokens !== undefined,
+    queueDuration: binding.queueDurationMs !== undefined,
+    runDuration: binding.runDurationMs !== undefined,
+    providerThreadId: !!binding.providerThreadId,
+  };
+  const fields: TurnMetadataField[] = ['model', 'thinkingLevel', 'host'];
+  if (can.tokens) fields.push('tokens.input', 'tokens.cachedInput', 'tokens.output');
+  if (can.reasoningTokens) fields.push('tokens.reasoning');
+  if (can.cost) fields.push('cost.amount', 'cost.currency', 'cost.priceSource');
+  if (can.queueDuration) fields.push('durations.queueMs');
+  if (can.runDuration) fields.push('durations.totalMs');
+  if (can.providerThreadId) fields.push('threadId');
+  const hasTokens =
+    binding.inputTokens !== undefined ||
+    binding.cachedInputTokens !== undefined ||
+    binding.outputTokens !== undefined ||
+    binding.reasoningTokens !== undefined;
+  const hasCost =
+    binding.cost !== undefined ||
+    binding.currency !== undefined ||
+    binding.priceCatalogueVersion !== undefined;
+  const hasDurations = binding.queueDurationMs !== undefined || binding.runDurationMs !== undefined;
+  const metadata: TurnMetadata = {
+    model: binding.model,
+    thinkingLevel: binding.effort,
+    host: binding.host,
+    threadId: binding.providerThreadId,
+    tokens: hasTokens
+      ? {
+          input: binding.inputTokens,
+          cachedInput: binding.cachedInputTokens,
+          output: binding.outputTokens,
+          reasoning: binding.reasoningTokens,
+        }
+      : undefined,
+    cost: hasCost
+      ? {
+          amount: binding.cost,
+          currency: binding.currency,
+          priceSource: binding.priceCatalogueVersion,
+        }
+      : undefined,
+    durations: hasDurations
+      ? { queueMs: binding.queueDurationMs, totalMs: binding.runDurationMs }
+      : undefined,
+  };
+  return { metadata, capabilities: { fields } };
+}
+
+/**
+ * Anything that can carry turn metadata: the nested `turnMetadata` (filtered
+ * by the host's mode capabilities) or the flat `metadata` binding with its
+ * own per-turn `metadataCapabilities`. `turnMetadata` wins when both are set.
+ */
+export interface TurnMetadataSource {
+  turnMetadata?: TurnMetadata | null;
+  metadata?: TurnMetadataBinding | null;
+  metadataCapabilities?: TurnMetadataBindingCapabilities | null;
+}
+
+/** Resolve a source to nested metadata plus the options its capabilities imply. */
+export function resolveTurnMetadata(
+  source: TurnMetadataSource,
+  options: TurnMetadataOptions,
+): { metadata: TurnMetadata; options: TurnMetadataOptions } | null {
+  if (source.turnMetadata) return { metadata: source.turnMetadata, options };
+  if (!source.metadata) return null;
+  const bound = turnMetadataFromBinding(source.metadata, source.metadataCapabilities);
+  // A binding carries no mode, so its capabilities register under the
+  // empty mode key that visibleTurnMetadata looks up first. The host's
+  // enabled flag and field allow-list still apply.
+  return {
+    metadata: bound.metadata,
+    options: { ...options, capabilities: { '': bound.capabilities } },
+  };
+}
+
+/** Chips for any {@link TurnMetadataSource}. */
+export function turnMetadataSourceChips(
+  source: TurnMetadataSource,
+  options: TurnMetadataOptions,
+): readonly TurnMetadataChip[] {
+  const resolved = resolveTurnMetadata(source, options);
+  return resolved ? turnMetadataChips(resolved.metadata, resolved.options) : [];
 }

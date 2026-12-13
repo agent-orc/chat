@@ -38,8 +38,8 @@ import {
   ChatSubmitEvent,
   ChatToolbarItem,
   ChatTurnProvenance,
-  summarizeTurnMetadata,
-  turnMetadataChips,
+  summarizeTurnMetadataSources,
+  turnMetadataSourceChips,
   turnMetadataSummaryLabel,
   TurnMetadataChip,
   TurnMetadataOptions,
@@ -160,10 +160,10 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   }));
   readonly metadataSummary = computed(() =>
     turnMetadataSummaryLabel(
-      summarizeTurnMetadata(
-        this.messages()
-          .filter((message) => message.role === 'agent' || message.role === 'orchestrator')
-          .map((message) => message.turnMetadata),
+      summarizeTurnMetadataSources(
+        this.messages().filter(
+          (message) => message.role === 'agent' || message.role === 'orchestrator',
+        ),
         this.metadataOptions(),
       ),
     ),
@@ -238,6 +238,19 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   readonly virtualBufferRows = input<number>(20);
 
   readonly submitMessage = output<ChatSubmitEvent>();
+  /**
+   * Offer a Stop action while {@link pending}. When true and a reply is
+   * pending, the Send button becomes Stop (accessible name "Stop reply") and
+   * Esc in the composer requests a stop. Stop stays available even while
+   * {@link disabled}, because hosts commonly lock the draft during a reply.
+   */
+  readonly stoppable = input<boolean>(false);
+  /** Visible label of the Stop button. */
+  readonly stopLabel = input<string>('Stop');
+  /** Emitted once per Stop click or Esc press while a stoppable reply is pending. */
+  readonly stopRequested = output<void>();
+  /** True while the composer's primary action is Stop instead of Send. */
+  readonly showStop = computed(() => this.pending() && this.stoppable());
   /**
    * Slice E: emitted when the user clicks an inline event card's
    * action affordance (e.g. "Open task" on a /bug confirmation card).
@@ -369,7 +382,7 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
         provenanceChips,
         metadataChips:
           message.role === 'agent' || message.role === 'orchestrator'
-            ? turnMetadataChips(message.turnMetadata, this.metadataOptions())
+            ? turnMetadataSourceChips(message, this.metadataOptions())
             : [],
         staleError: isStaleError(message.timestamp, !!message.error),
       };
@@ -546,7 +559,20 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
     queueMicrotask(() => this.inputRef()?.nativeElement.focus());
   }
 
+  /** Ask the host to stop the pending reply. No-op unless Stop is shown. */
+  requestStop(event?: Event): void {
+    if (!this.showStop()) return;
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.stopRequested.emit();
+  }
+
   onInputKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && !event.isComposing && this.showStop()) {
+      this.requestStop(event);
+      return;
+    }
+
     // Keep vertical-arrow editing/history behaviour native to the composer,
     // while preventing an embedding host from also treating the key as
     // board, tab, or list navigation.

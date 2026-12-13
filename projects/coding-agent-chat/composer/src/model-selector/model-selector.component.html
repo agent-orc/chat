@@ -40,23 +40,30 @@
     @if (cliOptions().length > 0) {
       <section class="model-picker__section">
         <div class="model-picker__section-label">CLI</div>
-        <div class="model-picker__pills"
+        <div class="model-picker__pills model-picker__pills--cli"
              role="radiogroup"
              aria-label="CLI"
              [attr.data-testid]="pickerTestidPrefix() + '-cli-pills'">
           @for (opt of cliOptions(); track opt.id) {
             <button type="button"
-                    class="model-picker__pill"
+                    class="model-picker__pill model-picker__pill--cli"
                     [class.model-picker__pill--active]="draftCliType() === opt.id"
                     role="radio"
                     [attr.aria-checked]="draftCliType() === opt.id"
                     [attr.data-testid]="pickerTestidPrefix() + '-cli-' + opt.id"
+                    [disabled]="!!opt.disabledReason"
+                    [attr.aria-describedby]="opt.disabledReason ? pickerTestidPrefix() + '-cli-' + opt.id + '-reason' : null"
                     (keydown)="onCliPillKeydown(opt.id, $event)"
                     (click)="onCliPillClick(opt.id)">
               @if (opt.icon) {
                 <span class="model-picker__pill-icon" aria-hidden="true">{{ opt.icon }}</span>
               }
               <span class="model-picker__pill-label">{{ opt.label }}</span>
+              @if (opt.disabledReason) {
+                <span class="model-picker__pill-reason"
+                      [attr.id]="pickerTestidPrefix() + '-cli-' + opt.id + '-reason'"
+                      [attr.data-testid]="pickerTestidPrefix() + '-cli-' + opt.id + '-reason'">{{ opt.disabledReason }}</span>
+              }
             </button>
           }
         </div>
@@ -112,7 +119,7 @@
     @if (draftThinkingLevels().length > 0) {
       <section class="model-picker__section">
         <div class="model-picker__section-label">Level</div>
-        <div class="model-picker__pills"
+        <div class="model-picker__pills model-picker__pills--levels"
              role="radiogroup"
              aria-label="Thinking level"
              [attr.data-testid]="pickerTestidPrefix() + '-thinking-pills'">

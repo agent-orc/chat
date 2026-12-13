@@ -32,8 +32,8 @@ import {
 } from 'coding-agent-chat/shared';
 import {
   parseRateLimit,
-  summarizeTurnMetadata,
-  turnMetadataChips,
+  summarizeTurnMetadataSources,
+  turnMetadataSourceChips,
   turnMetadataSummaryLabel,
   type MessageContentPayload,
   type SessionCardData,
@@ -77,6 +77,8 @@ interface MessageGroupItem {
   metadataChips?: readonly TurnMetadataChip[];
   /** True only for transcript-sized non-user messages. */
   collapsible: boolean;
+  /** True while the reply is still streaming in (`MessageEvent.pending`). */
+  streaming: boolean;
 }
 
 interface SessionMeta {
@@ -135,9 +137,23 @@ interface SupervisorWaitGroupRow {
   budgetSeconds?: number;
 }
 
+/**
+ * Consecutive finished live steps of an ended turn, folded into one summary
+ * row ("3 steps · 11.2 s"). Expanding it shows the individual burst chips,
+ * which keep their own `collapsedByDefault` semantics.
+ */
+interface ToolBurstGroupRow {
+  kind: 'toolBurstGroup';
+  id: string;
+  items: ToolBurstEvent[];
+  durationMs: number;
+  failedSteps: number;
+}
+
 type RenderRow =
   | MessageGroupRow
   | SessionMetaRow
+  | ToolBurstGroupRow
   | { kind: 'toolBurst'; id: string; event: ToolBurstEvent }
   | { kind: 'workPhase'; id: string; event: WorkPhaseEvent }
   | { kind: 'planUpdate'; id: string; event: PlanUpdateEvent }
@@ -183,6 +199,19 @@ const SESSION_TASK_RE =
 
 function isMessageKind(kind: ConversationEvent['kind']): kind is MessageEvent['kind'] {
   return MESSAGE_KINDS.has(kind as MessageEvent['kind']);
+}
+
+/** Kinds a streaming host may re-emit under the same id to update a row in place. */
+function isLiveUpdatable(event: ConversationEvent): boolean {
+  return event.kind === 'toolBurst' || isMessageKind(event.kind);
+}
+
+/** Summary label of a folded step run, e.g. `3 steps · 11.2 s`. */
+export function toolBurstGroupLabel(steps: number, durationMs: number, failed: number): string {
+  const parts = [`${steps} ${steps === 1 ? 'step' : 'steps'}`];
+  if (durationMs > 0) parts.push(`${(durationMs / 1000).toFixed(1)} s`);
+  if (failed > 0) parts.push(`${failed} failed`);
+  return parts.join(' · ');
 }
 
 function shortenSessionId(sessionId: string): string {
@@ -263,13 +292,11 @@ export class ConversationViewComponent {
   }));
   readonly metadataSummary = computed(() =>
     turnMetadataSummaryLabel(
-      summarizeTurnMetadata(
-        this.events()
-          .filter(
-            (event): event is MessageEvent =>
-              isMessageKind(event.kind) && event.kind !== 'message.user',
-          )
-          .map((event) => event.turnMetadata),
+      summarizeTurnMetadataSources(
+        this.latestEvents().filter(
+          (event): event is MessageEvent =>
+            isMessageKind(event.kind) && event.kind !== 'message.user',
+        ),
         this.metadataOptions(),
       ),
     ),
@@ -306,6 +333,34 @@ export class ConversationViewComponent {
 
   private readonly expandedItems = signal<ReadonlySet<string>>(readExpandedMessageIds());
   private readonly expandedWaitGroups = signal<ReadonlySet<string>>(new Set());
+  private readonly expandedBurstGroups = signal<ReadonlySet<string>>(new Set());
+
+  /**
+   * The events with live updates applied: a streaming host re-emits a tool
+   * burst or a message with the same id as it progresses. The latest copy
+   * replaces the earlier one at the earlier one's position, so the row
+   * updates in place instead of duplicating. Other kinds pass through as-is.
+   */
+  readonly latestEvents = computed<readonly ConversationEvent[]>(() => {
+    const events = this.events();
+    const lastIndex = new Map<string, number>();
+    events.forEach((event, index) => {
+      if (isLiveUpdatable(event)) lastIndex.set(event.id, index);
+    });
+    if (lastIndex.size === 0) return events;
+    const out: ConversationEvent[] = [];
+    const placed = new Set<string>();
+    for (const event of events) {
+      if (!isLiveUpdatable(event)) {
+        out.push(event);
+        continue;
+      }
+      if (placed.has(event.id)) continue;
+      placed.add(event.id);
+      out.push(events[lastIndex.get(event.id)!]);
+    }
+    return out;
+  });
 
   /** The stick-to-bottom directive on the scroll root (see the template). */
   private readonly stick = viewChild(StickToBottomDirective);
@@ -383,7 +438,7 @@ export class ConversationViewComponent {
     const renderablePlanIds = new Set<string>();
     {
       const lastByRun = new Map<string | number, string>();
-      for (const e of this.events()) {
+      for (const e of this.latestEvents()) {
         if (e.kind === 'plan.update') lastByRun.set(e.runId ?? 'default', e.id);
       }
       for (const id of lastByRun.values()) renderablePlanIds.add(id);
@@ -409,6 +464,10 @@ export class ConversationViewComponent {
       // and zero payload) would paint an empty bubble — drop it instead so
       // the user never sees a hollow "Agent" frame.
       if (open.items.length > 0) {
+        // Key the row by its first message rather than its position, so a
+        // row folding or appearing above it (live steps) never re-creates
+        // this bubble's DOM and shifts the reader's scroll position.
+        open.id = `group:${open.actor}:${open.items[0].id}`;
         open.showHeader =
           lastRole !== open.actor || lastModel !== open.model || lastThinking !== open.thinking;
         lastRole = open.actor;
@@ -528,7 +587,7 @@ export class ConversationViewComponent {
       return next;
     };
 
-    for (const e of this.events()) {
+    for (const e of this.latestEvents()) {
       // Wait groups are strictly contiguous in the source stream. Even a
       // non-rendered workbench event or filtered run marker closes the run so
       // visually adjacent rows never imply a continuity the protocol did not.
@@ -662,10 +721,9 @@ export class ConversationViewComponent {
           attachments: m.attachments,
           severity: m.severity,
           metadataChips:
-            m.kind === 'message.user'
-              ? []
-              : turnMetadataChips(m.turnMetadata, this.metadataOptions()),
+            m.kind === 'message.user' ? [] : turnMetadataSourceChips(m, this.metadataOptions()),
           collapsible: m.kind !== 'message.user' && isMessageCollapsible(body),
+          streaming: m.kind !== 'message.user' && !!m.pending,
         });
         group.lastTs = ts;
         if (classified.sessionId) {
@@ -742,8 +800,55 @@ export class ConversationViewComponent {
 
     closeGroup();
     closeWaitGroup();
-    return out;
+    return this.foldFinishedSteps(out);
   });
+
+  /**
+   * Fold each run of two or more consecutive live steps with a terminal
+   * status (`done` / `failed`) into one summary row once their turn has
+   * ended: a later user message started the next turn, or the view is no
+   * longer running. Bursts without a status (projected transcripts) and any
+   * run that still contains a running step stay as individual rows.
+   */
+  private foldFinishedSteps(rows: readonly RenderRow[]): RenderRow[] {
+    const running = this.isRunning();
+    let lastUserRow = -1;
+    rows.forEach((row, index) => {
+      if (row.kind === 'messageGroup' && row.actor === 'message.user') lastUserRow = index;
+    });
+    const out: RenderRow[] = [];
+    let run: Extract<RenderRow, { kind: 'toolBurst' }>[] = [];
+    // `end` is the index of the first row after the run.
+    const flush = (end: number): void => {
+      const turnEnded = !running || lastUserRow >= end;
+      if (run.length >= 2 && turnEnded) {
+        const items = run.map((row) => row.event);
+        out.push({
+          kind: 'toolBurstGroup',
+          id: `burst-group:${items[0].id}`,
+          items,
+          durationMs: items.reduce((sum, item) => sum + Math.max(0, item.durationMs || 0), 0),
+          failedSteps: items.filter((item) => item.status === 'failed').length,
+        });
+      } else {
+        out.push(...run);
+      }
+      run = [];
+    };
+    rows.forEach((row, index) => {
+      if (
+        row.kind === 'toolBurst' &&
+        (row.event.status === 'done' || row.event.status === 'failed')
+      ) {
+        run.push(row);
+        return;
+      }
+      if (run.length) flush(index);
+      out.push(row);
+    });
+    if (run.length) flush(rows.length);
+    return out;
+  }
 
   readonly hasContent = computed(() => this.rows().length > 0);
 
@@ -842,7 +947,7 @@ export class ConversationViewComponent {
   readonly activeThinking = computed<string | null>(() => this.latestAttr('thinkingLevel'));
 
   private latestAttr(key: 'model' | 'thinkingLevel'): string | null {
-    const events = this.events();
+    const events = this.latestEvents();
     for (let i = events.length - 1; i >= 0; i--) {
       const value = (events[i] as unknown as { [k: string]: unknown })[key];
       if (typeof value === 'string' && value.length > 0) return value;
@@ -1007,6 +1112,25 @@ export class ConversationViewComponent {
     else next.add(itemId);
     this.expandedItems.set(next);
     persistExpandedMessageIds(next);
+  }
+
+  burstGroupLabel(group: ToolBurstGroupRow): string {
+    return toolBurstGroupLabel(group.items.length, group.durationMs, group.failedSteps);
+  }
+
+  isBurstGroupExpanded(groupId: string): boolean {
+    return this.expandedBurstGroups().has(groupId);
+  }
+
+  toggleBurstGroup(groupId: string): void {
+    const next = new Set(this.expandedBurstGroups());
+    if (next.has(groupId)) next.delete(groupId);
+    else next.add(groupId);
+    this.expandedBurstGroups.set(next);
+  }
+
+  burstGroupPanelId(group: ToolBurstGroupRow): string {
+    return `tool-burst-group-${group.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   }
 
   isWaitGroupExpanded(groupId: string): boolean {

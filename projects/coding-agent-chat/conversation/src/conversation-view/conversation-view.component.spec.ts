@@ -944,3 +944,204 @@ describe('ConversationViewComponent', () => {
     });
   });
 });
+
+describe('ConversationViewComponent live steps and streaming', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  const user = (id: string): MessageEvent => msg('message.user', 'Do the thing', { id });
+  const step = (
+    id: string,
+    status: ToolBurstEvent['status'],
+    durationMs: number,
+    overrides: Partial<Omit<ToolBurstEvent, 'kind'>> = {},
+  ): ToolBurstEvent =>
+    burst({ id, status, durationMs, count: 1, families: { command: 1 }, ...overrides });
+  const host = (fixture: { nativeElement: unknown }): HTMLElement =>
+    fixture.nativeElement as HTMLElement;
+  const burstRows = (fixture: { nativeElement: unknown }): HTMLElement[] =>
+    Array.from(
+      host(fixture).querySelectorAll<HTMLElement>('[data-testid="conversation-tool-burst"]'),
+    );
+
+  it('updates a re-emitted toolBurst in place with its live status and duration', async () => {
+    const u = user('u1');
+    const fixture = await render([u, step('s1', 'running', 400)], { isRunning: true });
+    const [row] = burstRows(fixture);
+    expect(burstRows(fixture)).toHaveLength(1);
+    const status = () => row.querySelector('[data-testid="tool-burst-status"]');
+    expect(status()?.textContent?.trim()).toBe('Running');
+    expect(row.querySelector('[data-testid="tool-burst-chip"]')?.getAttribute('aria-busy')).toBe(
+      'true',
+    );
+
+    // The host re-emits the same id, appended or replaced; either way one row.
+    fixture.componentRef.setInput('events', [
+      u,
+      step('s1', 'running', 400),
+      step('s1', 'done', 2_400),
+    ]);
+    await fixture.whenStable();
+    expect(burstRows(fixture)).toEqual([row]);
+    expect(status()?.textContent?.trim()).toBe('Done');
+    expect(row.querySelector('[data-testid="tool-burst-duration"]')?.textContent?.trim()).toBe(
+      '2s',
+    );
+
+    fixture.componentRef.setInput('events', [u, step('s1', 'failed', 3_000)]);
+    await fixture.whenStable();
+    expect(burstRows(fixture)).toEqual([row]);
+    expect(status()?.textContent?.trim()).toBe('Failed');
+    expect(row.querySelector('[data-testid="tool-burst-chip"]')?.getAttribute('data-failed')).toBe(
+      'true',
+    );
+  });
+
+  it('collapses the finished steps of a turn into one summary row after the turn', async () => {
+    const events = [
+      user('u1'),
+      step('s1', 'done', 1_200),
+      step('s2', 'done', 4_000, { collapsedByDefault: false }),
+      step('s3', 'done', 6_000),
+    ];
+    const fixture = await render(events, { isRunning: true });
+    // While the turn runs every step stays a live row.
+    expect(burstRows(fixture)).toHaveLength(3);
+    expect(host(fixture).querySelector('[data-testid="conversation-tool-burst-group"]')).toBeNull();
+
+    fixture.componentRef.setInput('isRunning', false);
+    await fixture.whenStable();
+    expect(burstRows(fixture)).toHaveLength(0);
+    const group = host(fixture).querySelector<HTMLElement>(
+      '[data-testid="conversation-tool-burst-group"]',
+    )!;
+    expect(group.getAttribute('data-step-count')).toBe('3');
+    const toggle = group.querySelector<HTMLButtonElement>(
+      '[data-testid="conversation-tool-burst-group-toggle"]',
+    )!;
+    expect(toggle.textContent).toContain('3 steps · 11.2 s');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(group.querySelector('[data-testid="conversation-tool-burst-group-item"]')).toBeNull();
+
+    toggle.click();
+    await fixture.whenStable();
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const items = group.querySelectorAll('[data-testid="conversation-tool-burst-group-item"]');
+    expect(items).toHaveLength(3);
+    // Each step keeps its own collapsedByDefault semantics inside the group.
+    expect(items[0].querySelector('[data-testid="tool-burst-details"]')).toBeNull();
+    expect(items[1].querySelector('[data-testid="tool-burst-details"]')).not.toBeNull();
+    expect(items[2].querySelector('[data-testid="tool-burst-details"]')).toBeNull();
+  });
+
+  it('ends a turn at the next user message and keeps running or unstated steps as rows', async () => {
+    const fixture = await render(
+      [
+        user('u1'),
+        step('s1', 'done', 1_000),
+        step('s2', 'failed', 500),
+        msg('message.orchestrator', 'First answer'),
+        user('u2'),
+        step('s3', 'done', 700),
+        step('s4', 'running', 100),
+      ],
+      { isRunning: true },
+    );
+    const groups = host(fixture).querySelectorAll('[data-testid="conversation-tool-burst-group"]');
+    expect(groups).toHaveLength(1);
+    expect(groups[0].textContent).toContain('2 steps · 1.5 s · 1 failed');
+    expect(burstRows(fixture)).toHaveLength(2);
+
+    // Projected bursts without a live status never fold, even after the turn.
+    const legacy = await render([user('u3'), burst(), burst()], { isRunning: false });
+    expect(burstRows(legacy)).toHaveLength(2);
+    expect(host(legacy).querySelector('[data-testid="conversation-tool-burst-group"]')).toBeNull();
+  });
+
+  it('streams a pending reply in place without re-creating rows', async () => {
+    const u = user('u1');
+    const steps = [step('s1', 'done', 1_000), step('s2', 'done', 1_000)];
+    const reply = (body: string, pending: boolean): MessageEvent =>
+      msg('message.orchestrator', body, { id: 'reply', pending });
+    const fixture = await render([u, ...steps, reply('First words', true)], { isRunning: true });
+    const item = () =>
+      host(fixture).querySelector<HTMLElement>(
+        '[data-testid="conversation-message-item"][data-item-id="reply"]',
+      )!;
+    const row = item().closest('li.conv__row')!;
+    const first = item();
+    expect(first.getAttribute('aria-busy')).toBe('true');
+    expect(first.getAttribute('data-streaming')).toBe('true');
+
+    fixture.componentRef.setInput('events', [
+      u,
+      ...steps,
+      reply('First words', true),
+      reply('First words and more streamed text', true),
+    ]);
+    await fixture.whenStable();
+    expect(item()).toBe(first);
+    expect(first.textContent).toContain('more streamed text');
+    expect(host(fixture).querySelectorAll('[data-item-id="reply"]')).toHaveLength(1);
+
+    // Turn ends: the steps above fold, the reply finishes. The reply's row is
+    // the same DOM node, so the reader's scroll position is not disturbed.
+    fixture.componentRef.setInput('events', [u, ...steps, reply('Final answer.', false)]);
+    fixture.componentRef.setInput('isRunning', false);
+    await fixture.whenStable();
+    expect(
+      host(fixture).querySelector('[data-testid="conversation-tool-burst-group"]'),
+    ).not.toBeNull();
+    expect(item()).toBe(first);
+    expect(item().closest('li.conv__row')).toBe(row);
+    expect(first.getAttribute('aria-busy')).toBeNull();
+    expect(first.textContent).toContain('Final answer.');
+    const stick = fixture.debugElement
+      .query(By.directive(StickToBottomDirective))
+      .injector.get(StickToBottomDirective);
+    expect(stick.stuck()).toBe(true);
+  });
+
+  it('renders the flat metadata binding with per-turn capabilities', async () => {
+    const fixture = await render([
+      user('u1'),
+      msg('message.orchestrator', 'Answer', {
+        metadata: {
+          model: 'gpt-example',
+          effort: 'high',
+          providerThreadId: 'thread-1',
+          inputTokens: 10,
+          outputTokens: 5,
+          reasoningTokens: 2,
+          cost: 0.0001,
+          currency: 'USD',
+          priceCatalogueVersion: 'TokenEconomy/0.3.5',
+          queueDurationMs: 3_000,
+          runDurationMs: 4_000,
+        },
+        metadataCapabilities: {
+          tokens: true,
+          cost: true,
+          reasoningTokens: false,
+          queueDuration: true,
+          runDuration: true,
+          providerThreadId: true,
+        },
+      }),
+    ]);
+    const line = host(fixture).querySelector('[data-testid="turn-metadata-line"]')!;
+    expect(line.textContent).toContain('gpt-example');
+    expect(line.textContent).toContain('high');
+    expect(line.textContent).toContain('0.0001 USD');
+    expect(line.textContent).toContain('thread-1');
+    expect(line.textContent).toContain('3.0 s');
+    expect(line.textContent).toContain('4.0 s');
+    expect(line.innerHTML).toContain('TokenEconomy/0.3.5');
+    expect(
+      host(fixture).querySelector('[data-testid="conversation-metadata-summary"]')?.textContent,
+    ).toContain('1 turn');
+  });
+});

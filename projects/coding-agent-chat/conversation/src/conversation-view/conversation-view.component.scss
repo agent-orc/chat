@@ -1183,3 +1183,67 @@
 .trace-link:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
+
+// Folded live steps of an ended turn: one quiet summary line in the same
+// register and gutter as a tool burst row.
+.burst-group__summary {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 4px 4px 4px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+}
+.burst-group__summary:hover {
+  background: var(--studio-bg-hover, color-mix(in srgb, currentColor 5%, transparent));
+}
+.burst-group__summary:focus-visible {
+  outline: 2px solid var(--severity-info, #6366f1);
+  outline-offset: -2px;
+}
+.burst-group__glyph {
+  font-size: 13px;
+  line-height: 1;
+}
+.burst-group__label {
+  color: color-mix(in srgb, currentColor 75%, transparent);
+}
+.burst-group__summary--failed .burst-group__label {
+  color: var(--severity-error, #dc2626);
+}
+.burst-group__caret {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
+.burst-group__items {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0 0 0 15px;
+}
+
+// A reply that is still streaming: a soft caret after the growing text.
+.msg__item--streaming .msg__body::after {
+  content: '▍';
+  display: inline-block;
+  margin-left: 2px;
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  animation: msg-stream-caret 1s steps(2, start) infinite;
+}
+@keyframes msg-stream-caret {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg__item--streaming .msg__body::after {
+    animation: none;
+  }
+}

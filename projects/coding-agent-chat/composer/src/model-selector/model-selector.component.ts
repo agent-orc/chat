@@ -199,6 +199,7 @@ export class ModelSelectorComponent {
   }
 
   onCliPillClick(id: string): void {
+    if (this.cliDisabledReason(id)) return;
     if (id !== this.draftCliType()) {
       this.draftCliType.set(id);
       this.draftModels.set([]);
@@ -211,7 +212,9 @@ export class ModelSelectorComponent {
   }
 
   onCliPillKeydown(current: string, event: KeyboardEvent): void {
-    const ids = this.cliOptions().map((o) => o.id);
+    const ids = this.cliOptions()
+      .filter((option) => !option.disabledReason)
+      .map((option) => option.id);
     this.moveRadioSelection(event, ids, current, (next) => this.onCliPillClick(next));
   }
 
@@ -300,6 +303,11 @@ export class ModelSelectorComponent {
 
   cliOptionIcon(id: string): string {
     return this.cliOptions().find((o) => o.id === id)?.icon ?? '·';
+  }
+
+  /** Host-supplied reason this CLI cannot be picked, or null when it is available. */
+  cliDisabledReason(id: string): string | null {
+    return this.cliOptions().find((option) => option.id === id)?.disabledReason || null;
   }
 
   private applyCatalog(models: readonly ChatModelOption[]): void {

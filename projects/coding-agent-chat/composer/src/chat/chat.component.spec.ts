@@ -731,3 +731,157 @@ describe('ChatComponent', () => {
     expect(query(fixture, '.chat__msg-meta-chip')).toBeNull();
   });
 });
+
+describe('ChatComponent stop and streaming', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('turns Send into an accessible Stop while a stoppable reply is pending', async () => {
+    const fixture = await createChat({ pending: true, stoppable: true, stopLabel: 'Stop now' });
+    const stops: number[] = [];
+    fixture.componentInstance.stopRequested.subscribe(() => stops.push(stops.length));
+
+    expect(query(fixture, '[data-testid="chat-send"]')).toBeNull();
+    const stop = query<HTMLButtonElement>(fixture, '[data-testid="chat-stop"]')!;
+    expect(stop.getAttribute('aria-label')).toBe('Stop reply');
+    expect(stop.type).toBe('button');
+    expect(stop.textContent?.trim()).toBe('Stop now');
+
+    stop.click();
+    expect(stops).toHaveLength(1);
+    stop.click();
+    expect(stops).toHaveLength(2);
+  });
+
+  it('keeps Stop available while the draft is disabled during the reply', async () => {
+    const fixture = await createChat({ pending: true, stoppable: true, disabled: true });
+    const stop = query<HTMLButtonElement>(fixture, '[data-testid="chat-stop"]')!;
+    expect(stop.disabled).toBe(false);
+  });
+
+  it('requests a stop on Esc in the composer only while stoppable and pending', async () => {
+    const fixture = await createChat({ pending: true, stoppable: true });
+    let stops = 0;
+    fixture.componentInstance.stopRequested.subscribe(() => stops++);
+    const textarea = query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!;
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    textarea.dispatchEvent(esc);
+    expect(stops).toBe(1);
+    expect(esc.defaultPrevented).toBe(true);
+
+    fixture.componentRef.setInput('pending', false);
+    await fixture.whenStable();
+    expect(query(fixture, '[data-testid="chat-stop"]')).toBeNull();
+    expect(query(fixture, '[data-testid="chat-send"]')).not.toBeNull();
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(stops).toBe(1);
+  });
+
+  it('keeps the plain pending Send button when stop is not enabled', async () => {
+    const fixture = await createChat({ pending: true });
+    let stops = 0;
+    fixture.componentInstance.stopRequested.subscribe(() => stops++);
+    expect(query(fixture, '[data-testid="chat-stop"]')).toBeNull();
+    expect(query(fixture, '[data-testid="chat-send"]')?.textContent?.trim()).toBe('…');
+    query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(stops).toBe(0);
+  });
+
+  it('renders a growing pending message in place and keeps following the bottom', async () => {
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextFrame = 1;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback): number => {
+      frames.set(nextFrame, callback);
+      return nextFrame++;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
+      frames.delete(id);
+    });
+    const flushFrames = (): void => {
+      while (frames.size > 0) {
+        const pending = [...frames.values()];
+        frames.clear();
+        pending.forEach((callback) => callback(0));
+      }
+    };
+    const streaming = (text: string): ChatMessage => ({
+      ...message('reply', 'agent', text),
+      pending: true,
+    });
+
+    const fixture = await createChat({
+      messages: [message('q', 'user', 'Question'), streaming('First words')],
+    });
+    const body = query<HTMLElement>(fixture, '[data-testid="chat-body"]')!;
+    const state = { scrollHeight: 1_000, clientHeight: 400, scrollTop: 600 };
+    Object.defineProperties(body, {
+      scrollHeight: { configurable: true, get: () => state.scrollHeight },
+      clientHeight: { configurable: true, get: () => state.clientHeight },
+      scrollTop: {
+        configurable: true,
+        get: () => state.scrollTop,
+        set: (value: number) => {
+          state.scrollTop = Math.max(0, Math.min(value, state.scrollHeight - state.clientHeight));
+        },
+      },
+    });
+    flushFrames();
+    const article = query<HTMLElement>(fixture, '[data-turn-id="reply"]')!;
+    expect(article.getAttribute('aria-busy')).toBe('true');
+
+    state.scrollHeight = 1_600;
+    fixture.componentRef.setInput('messages', [
+      message('q', 'user', 'Question'),
+      streaming('First words and many more streamed words'),
+    ]);
+    await fixture.whenStable();
+    flushFrames();
+
+    // Same DOM node, updated text, still pinned to the new bottom.
+    expect(query<HTMLElement>(fixture, '[data-turn-id="reply"]')).toBe(article);
+    expect(article.textContent).toContain('many more streamed words');
+    expect(state.scrollTop).toBe(1_200);
+    expect(fixture.componentInstance.stickToBottom()).toBe(true);
+  });
+
+  it('renders the flat turn metadata binding with its own capabilities', async () => {
+    const fixture = await createChat({
+      messages: [
+        {
+          ...message('m1', 'orchestrator', 'Done.'),
+          metadata: {
+            model: 'gpt-example',
+            effort: 'medium',
+            inputTokens: 10,
+            outputTokens: 5,
+            cost: 0.25,
+            currency: 'USD',
+            queueDurationMs: 3_000,
+            runDurationMs: 4_000,
+          },
+          metadataCapabilities: {
+            tokens: true,
+            cost: true,
+            reasoningTokens: false,
+            queueDuration: true,
+            runDuration: true,
+            providerThreadId: false,
+          },
+        },
+      ],
+    });
+    const line = query(fixture, '[data-testid="turn-metadata-line"]')?.textContent ?? '';
+    expect(line).toContain('gpt-example');
+    expect(line).toContain('medium');
+    expect(line).toContain('15');
+    expect(line).toContain('0.25 USD');
+    expect(line).toContain('3.0 s');
+    expect(line).toContain('4.0 s');
+    expect(query(fixture, '[data-testid="chat-metadata-summary"]')?.textContent).toContain(
+      '1 turn',
+    );
+  });
+});

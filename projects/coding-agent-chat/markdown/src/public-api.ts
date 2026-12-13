@@ -11,6 +11,7 @@
  */
 
 export * from './markdown-utils';
+export * from './technical-markdown';
 export * from './chat-task-reference.token';
 export * from './inline-reference.token';
 export * from './markdown-view.component';

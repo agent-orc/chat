@@ -64,6 +64,7 @@
                   [class.chat__msg--orchestrator]="item.message.role === 'orchestrator'"
                   [class.chat__msg--system]="item.message.role === 'system'"
                   [class.chat__msg--pending]="item.message.pending"
+                  [attr.aria-busy]="item.message.pending ? 'true' : null"
                   [class.chat__msg--error]="!!item.message.error"
                   [class.chat__msg--stale-error]="item.staleError"
                   [attr.data-testid]="'chat-msg-' + item.message.role"
@@ -449,14 +450,28 @@
             (refreshRequested)="contextRefreshRequested.emit()"
           />
         }
-        <button
-          type="submit"
-          class="chat__send-btn"
-          data-testid="chat-send"
-          [disabled]="disabled() || !canSend()"
-        >
-          {{ pending() ? '…' : submitLabel() }}
-        </button>
+        @if (showStop()) {
+          <button
+            type="button"
+            class="chat__send-btn chat__send-btn--stop"
+            data-testid="chat-stop"
+            aria-label="Stop reply"
+            (click)="requestStop($event)"
+            (keydown.escape)="requestStop($event)"
+          >
+            <span class="chat__stop-glyph" aria-hidden="true"></span>
+            {{ stopLabel() }}
+          </button>
+        } @else {
+          <button
+            type="submit"
+            class="chat__send-btn"
+            data-testid="chat-send"
+            [disabled]="disabled() || !canSend()"
+          >
+            {{ pending() ? '…' : submitLabel() }}
+          </button>
+        }
       </div>
     </div>
   </form>

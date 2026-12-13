@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  resolveTurnMetadata,
   summarizeTurnMetadata,
+  summarizeTurnMetadataSources,
   turnMetadataChips,
+  turnMetadataFromBinding,
+  turnMetadataSourceChips,
   visibleTurnMetadata,
   type TurnMetadata,
   type TurnMetadataOptions,
@@ -103,6 +107,87 @@ describe('turn metadata capabilities', () => {
       turns: 2,
       tokens: 140,
       averageLatencyMs: 2000,
+    });
+  });
+});
+
+describe('turn metadata binding', () => {
+  const binding = {
+    model: 'gpt-6-astra',
+    effort: 'medium',
+    providerThreadId: 'thread-1',
+    host: 'runner-01',
+    inputTokens: 10,
+    cachedInputTokens: 20,
+    outputTokens: 5,
+    reasoningTokens: 2,
+    cost: 0.0001,
+    currency: 'USD',
+    priceCatalogueVersion: 'TokenEconomy/0.3.5',
+    queueDurationMs: 3000,
+    runDurationMs: 4000,
+  };
+  const all = {
+    tokens: true,
+    cost: true,
+    reasoningTokens: true,
+    queueDuration: true,
+    runDuration: true,
+    providerThreadId: true,
+  };
+
+  it('maps the Studio adapter shape onto nested metadata and capabilities', () => {
+    const { metadata, capabilities } = turnMetadataFromBinding(binding, all);
+    expect(metadata).toEqual({
+      model: 'gpt-6-astra',
+      thinkingLevel: 'medium',
+      host: 'runner-01',
+      threadId: 'thread-1',
+      tokens: { input: 10, cachedInput: 20, output: 5, reasoning: 2 },
+      cost: { amount: 0.0001, currency: 'USD', priceSource: 'TokenEconomy/0.3.5' },
+      durations: { queueMs: 3000, totalMs: 4000 },
+    });
+    expect(capabilities.fields).toContain('durations.queueMs');
+    expect(capabilities.fields).toContain('threadId');
+  });
+
+  it('shows only the facts the binding capabilities allow', () => {
+    const chips = turnMetadataSourceChips(
+      {
+        metadata: binding,
+        metadataCapabilities: { ...all, cost: false, reasoningTokens: false, queueDuration: false },
+      },
+      {},
+    );
+    const labels = chips.map((chip) => chip.label);
+    expect(labels).toEqual(['Model', 'Think', 'Tokens', 'Duration', 'Thread', 'Host']);
+    expect(chips.find((chip) => chip.label === 'Tokens')?.title).not.toContain('reasoning');
+  });
+
+  it('derives capabilities from present facts and still honours the host opt-out', () => {
+    const chips = turnMetadataSourceChips({ metadata: { queueDurationMs: 250 } }, {});
+    expect(chips).toEqual([expect.objectContaining({ label: 'Queue', value: '250 ms' })]);
+    expect(turnMetadataSourceChips({ metadata: binding }, { enabled: false })).toEqual([]);
+    expect(turnMetadataSourceChips({ metadata: binding }, { fields: ['model'] })).toEqual([
+      expect.objectContaining({ label: 'Model' }),
+    ]);
+  });
+
+  it('prefers nested turnMetadata and summarises mixed sources per turn', () => {
+    expect(resolveTurnMetadata({}, {})).toBeNull();
+    const nested = { mode: 'm', model: 'nested' };
+    expect(resolveTurnMetadata({ turnMetadata: nested, metadata: binding }, {})?.metadata).toBe(
+      nested,
+    );
+    const summary = summarizeTurnMetadataSources(
+      [{ metadata: binding, metadataCapabilities: all }, { turnMetadata: nested }, {}],
+      { capabilities: { m: { fields: ['model'] } } },
+    );
+    expect(summary).toEqual({
+      turns: 3,
+      tokens: 15,
+      costs: [{ currency: 'USD', amount: 0.0001 }],
+      averageLatencyMs: 4000,
     });
   });
 });

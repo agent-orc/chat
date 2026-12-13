@@ -11,6 +11,12 @@ export interface ChatCliOption {
   label: string;
   /** Single glyph / emoji rendered before the label. */
   icon?: string;
+  /**
+   * Visible reason when this CLI is listed but unavailable under the current
+   * host policy. A non-empty reason disables the option: it cannot be picked
+   * by click or arrow keys and shows the reason under its label.
+   */
+  disabledReason?: string | null;
 }
 
 /**

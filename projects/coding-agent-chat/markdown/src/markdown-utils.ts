@@ -1,5 +1,6 @@
 import { Marked, type MarkedExtension, type Tokens } from 'marked';
 import DOMPurify from 'dompurify';
+import { normalizeAutodetectedLanguage, protectTechnicalMarkdown } from './technical-markdown';
 import { createLowlight } from 'lowlight';
 import type { Element, Root, RootContent } from 'hast';
 import bash from 'highlight.js/lib/languages/bash';
@@ -104,7 +105,7 @@ export function markdownToHtml(markdown: string, options: MarkdownImageOptions =
   if (!markdown) return '';
   const local = new Marked(buildMarkedExtension(options));
   try {
-    const parsed = local.parse(markdown);
+    const parsed = local.parse(protectTechnicalMarkdown(markdown));
     const html = linkTaskReferencesInHtml(typeof parsed === 'string' ? parsed : '', options.taskReferences);
     return compactHtml(sanitizeHtml(html));
   } catch {
@@ -192,7 +193,9 @@ function buildMarkedExtension(options: MarkdownImageOptions): MarkedExtension {
     breaks: false,
     renderer: {
       code(token: Tokens.Code): string {
-        const lang = (token.lang ?? '').trim().split(/\s+/, 1)[0]?.toLowerCase() || null;
+        const lang = normalizeAutodetectedLanguage(
+          (token.lang ?? '').trim().split(/\s+/, 1)[0]?.toLowerCase() || null,
+        );
         return renderCodeBlock(token.text ?? '', lang, options);
       },
       html(token: Tokens.HTML | Tokens.Tag): string {

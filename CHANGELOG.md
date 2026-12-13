@@ -9,6 +9,44 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-13
+
+### Added
+
+- `<cac-chat>` Stop action: new `stoppable` and `stopLabel` inputs and a
+  `stopRequested` output. While `pending && stoppable`, the Send button becomes
+  Stop (accessible name "Stop reply") and Esc in the composer requests a stop.
+- Live tool steps in `<cac-conversation-view>`: `ToolBurstEvent.status`
+  (`running` / `done` / `failed`). A `toolBurst` or message event re-emitted
+  with the same id updates its row in place. After the turn, consecutive
+  finished steps fold into one expandable summary row (`3 steps · 11.2 s`);
+  each step keeps its `collapsedByDefault` behaviour.
+- Streaming replies: `MessageEvent.pending` marks a reply whose body grows in
+  place; both chat surfaces mark it `aria-busy` and keep stick-to-bottom.
+- Flat turn metadata binding: `metadata` (`TurnMetadataBinding`) and
+  `metadataCapabilities` on `MessageEvent` and `ChatMessage`, plus
+  `turnMetadataFromBinding`, `resolveTurnMetadata`, `turnMetadataSourceChips`,
+  and `summarizeTurnMetadataSources`. New field `durations.queueMs` renders as a
+  Queue chip. This is the shape the Agent Studio orchestrator chat adapter emits.
+- `ChatCliOption.disabledReason`: a listed but unavailable CLI is disabled,
+  skipped by arrow keys, and shows its reason (upstreamed from the Studio's
+  install-time model-selector patch, including its balanced option grids and
+  faded model-list scroll).
+- `protectTechnicalMarkdown()` in `coding-agent-chat/markdown`: unfenced CLI
+  diffs and block-level HTML/SVG are fenced before GFM parsing and render as
+  highlighted `diff` / `html` code (upstreamed from the Studio's technical-blocks
+  patch).
+
+### Changed
+
+- Conversation message rows are keyed by their first message id instead of
+  their position, so rows inserted or folded above do not re-create them.
+
+### Notes
+
+- Version 0.5.0 was already published on 2026-09-27 without these features;
+  this release ships them as 0.5.1. Hosts gating on `>= 0.5.0` keep working.
+
 ## [0.5.0] - 2026-09-27
 
 ### Added

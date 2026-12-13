@@ -4,6 +4,8 @@
   [class.burst--open]="open()"
   [attr.data-density]="density()"
   [attr.data-failed]="failed() ? 'true' : 'false'"
+  [attr.data-status]="event().kind === 'toolBurst' ? (status() ?? null) : null"
+  [attr.aria-busy]="status() === 'running' ? 'true' : null"
   data-testid="tool-burst-chip"
 >
   <button
@@ -26,7 +28,7 @@
         <span class="burst__phase" data-testid="work-phase-label">Work phase</span>
       }
       <strong class="burst__count" data-testid="tool-burst-count">{{ callLabel() }}</strong>
-      @if (failed()) {
+      @if (event().failures > 0) {
         <em class="burst__fail" data-testid="tool-burst-failures">{{ event().failures }} failed</em>
       }
       @if (fileCount() > 0) {
@@ -35,6 +37,17 @@
         </span>
       }
     </span>
+    @if (status(); as state) {
+      <span
+        class="burst__status"
+        [class.burst__status--running]="state === 'running'"
+        [class.burst__status--done]="state === 'done'"
+        [class.burst__status--failed]="state === 'failed'"
+        data-testid="tool-burst-status"
+        [attr.data-status]="state"
+        >{{ burstStatusLabel() }}</span
+      >
+    }
     @if (event().durationMs && event().durationMs! > 0) {
       <span class="burst__duration" data-testid="tool-burst-duration">{{
         formattedDuration()

@@ -21,7 +21,11 @@
  * so the Trace fallback stays one click away. The compact chat is allowed
  * to hide noise; it is not allowed to delete traceability.
  */
-import type { TurnMetadata } from './turn-metadata';
+import type {
+  TurnMetadata,
+  TurnMetadataBinding,
+  TurnMetadataBindingCapabilities,
+} from './turn-metadata';
 
 /**
  * Lanes a task can be in when a user types into the chat of a task that is no
@@ -160,6 +164,21 @@ export interface MessageEvent extends ConversationEventBase {
   /** Optional capability-filtered usage and execution facts for this assistant turn. */
   turnMetadata?: TurnMetadata | null;
   /**
+   * Flat per-turn metadata binding (model, effort, tokens, cost, queue and
+   * run durations). Used when {@link turnMetadata} is absent; its
+   * capabilities come from {@link metadataCapabilities} instead of the
+   * host's per-mode options.
+   */
+  metadata?: TurnMetadataBinding | null;
+  /** Facts the host can report for {@link metadata}; derived from present values when omitted. */
+  metadataCapabilities?: TurnMetadataBindingCapabilities | null;
+  /**
+   * True while this reply is still streaming. Hosts re-emit the event with
+   * the same id and a longer {@link body}; the renderer updates the item in
+   * place, marks it busy and keeps following the bottom.
+   */
+  pending?: boolean;
+  /**
    * Renderer-safe semantic content derived from {@link body}. Only
    * `markdown` payloads may enter a Markdown parser; source files, diffs,
    * HTML, JSON, and raw logs must be rendered by their typed surface.
@@ -181,8 +200,18 @@ export interface MessageEvent extends ConversationEventBase {
   };
 }
 
+/** Live state of a tool burst reported by a streaming host. */
+export type ToolBurstStatus = 'running' | 'done' | 'failed';
+
 export interface ToolBurstEvent extends ConversationEventBase {
   kind: 'toolBurst';
+  /**
+   * Live state for hosts that stream steps. A host re-emits the burst with
+   * the same id while it runs; the renderer updates the row in place. Once
+   * the turn has ended, consecutive bursts with a terminal status fold into
+   * one summary row. Omit for projected, already-finished transcripts.
+   */
+  status?: ToolBurstStatus;
   /** Total number of tool calls across families. */
   count: number;
   /** Per-family counts. Missing families are treated as zero. */

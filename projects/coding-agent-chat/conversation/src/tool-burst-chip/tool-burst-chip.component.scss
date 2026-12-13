@@ -22,7 +22,7 @@
 .burst__row {
   width: 100%;
   display: grid;
-  grid-template-columns: 15px minmax(0, 1fr) auto auto;
+  grid-template-columns: 15px minmax(0, 1fr) auto auto auto;
   align-items: baseline;
   column-gap: 8px;
   padding: 4px 4px 4px 0;
@@ -372,5 +372,44 @@
   }
   .burst__detail-tool {
     display: none;
+  }
+}
+
+// Live status of a streamed step: a quiet word, coloured once, with a
+// pulsing dot while the step runs.
+.burst__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  white-space: nowrap;
+}
+.burst__status--running::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--severity-info, #6366f1);
+  animation: burst-status-pulse 1.2s ease-in-out infinite;
+}
+.burst__status--done {
+  color: var(--severity-success, #16a34a);
+}
+.burst__status--failed {
+  color: var(--severity-error, #dc2626);
+}
+@keyframes burst-status-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst__status--running::before {
+    animation: none;
   }
 }

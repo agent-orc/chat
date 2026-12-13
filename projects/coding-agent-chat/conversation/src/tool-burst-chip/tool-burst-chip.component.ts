@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import type {
   ToolBurstEvent,
+  ToolBurstStatus,
   ToolFamily,
   ToolOutputHit,
   WorkPhaseEvent,
@@ -49,7 +50,24 @@ export class ToolBurstChipComponent {
     this.open.update((v) => !v);
   }
 
-  readonly failed = computed(() => (this.event().failures ?? 0) > 0);
+  /** Live state of a streamed burst; null for projected transcripts and work phases. */
+  readonly status = computed<ToolBurstStatus | null>(() => {
+    const event = this.event();
+    return event.kind === 'toolBurst' ? (event.status ?? null) : null;
+  });
+  readonly burstStatusLabel = computed(() => {
+    switch (this.status()) {
+      case 'running':
+        return 'Running';
+      case 'done':
+        return 'Done';
+      case 'failed':
+        return 'Failed';
+      default:
+        return '';
+    }
+  });
+  readonly failed = computed(() => (this.event().failures ?? 0) > 0 || this.status() === 'failed');
   readonly isWorkPhase = computed(() => this.event().kind === 'workPhase');
   readonly workPhase = computed<WorkPhaseEvent | null>(() => {
     const event = this.event();

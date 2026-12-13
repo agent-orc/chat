@@ -1046,3 +1046,21 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+.chat__send-btn--stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--studio-fg, #e2e8f0);
+  border-color: var(--studio-border-strong, var(--studio-border, rgba(255, 255, 255, 0.24)));
+}
+.chat__send-btn--stop:hover {
+  background: var(--studio-bg-hover, rgba(255, 255, 255, 0.06));
+}
+.chat__stop-glyph {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
+}

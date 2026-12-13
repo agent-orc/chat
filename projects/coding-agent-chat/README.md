@@ -125,6 +125,52 @@ turns, and average reported latency. Cached input and reasoning tokens are
 subsets and are not added again to totals. Bind `[metadataEnabled]` to a user
 preference to override the configured `enabled` default on either component.
 
+### Flat metadata binding
+
+Hosts that already hold flat per-turn facts can set `metadata` (a
+`TurnMetadataBinding`) and `metadataCapabilities` on the same message instead
+of `turnMetadata`. The binding carries `model`, `effort`, `providerThreadId`,
+`host`, `inputTokens`, `cachedInputTokens`, `outputTokens`, `reasoningTokens`,
+`cost`, `currency`, `priceCatalogueVersion`, `queueDurationMs`, and
+`runDurationMs`. Its capabilities are per turn booleans (`tokens`, `cost`,
+`reasoningTokens`, `queueDuration`, `runDuration`, `providerThreadId`), so no
+provider configuration is needed; when omitted they are derived from the facts
+present. Model, effort, and host show whenever present. `turnMetadata` wins
+when both are set, and `enabled` / `fields` from the provider and
+`[metadataEnabled]` still apply. `turnMetadataFromBinding()` converts a binding
+for hosts that render their own line.
+
+## Live turns: Stop, live steps, streaming text
+
+`<cac-chat>` offers a Stop action for a running reply. Bind `[stoppable]="true"`
+together with `[pending]`; while both are true the Send button becomes Stop
+(accessible name "Stop reply", visible text `stopLabel`, default `Stop`) and
+Esc in the composer requests a stop. `(stopRequested)` fires once per click or
+Esc press; stopping the run is up to the host. Stop stays enabled while the
+composer is `disabled`.
+
+`<cac-conversation-view>` treats a `toolBurst` or message event that is
+re-emitted with the same `id` as an update: the latest copy replaces the
+earlier one in place. Set `status` (`running`, `done`, `failed`) and
+`durationMs` on a live `toolBurst` to show a live step row. Once the turn has
+ended (a later user message, or `[isRunning]` false), two or more consecutive
+steps with a terminal status fold into one summary row such as
+`3 steps · 11.2 s`; expanding it shows each step with its own
+`collapsedByDefault` behaviour. Bursts without `status` are never folded.
+
+A streaming reply is a message event with `pending: true` whose `body` grows
+with each re-emit (`ChatMessage.pending` with a growing `text` in
+`<cac-chat>`). The item updates in place, is marked `aria-busy`, and the view
+keeps following the bottom unless the reader scrolled up.
+
+## Model selector and technical blocks
+
+`ChatCliOption.disabledReason` lists a CLI as unavailable: the option is
+disabled, skipped by arrow keys, and shows the reason under its label. The
+Markdown renderer fences unfenced CLI diffs and block-level HTML/SVG before
+GFM parsing (`protectTechnicalMarkdown()`), so they render as highlighted
+code instead of lists, rules, or escaped prose. Existing fences are untouched.
+
 ## Structured runtime projection
 
 `projectConversation()` treats structured runtime telemetry as detail, not as

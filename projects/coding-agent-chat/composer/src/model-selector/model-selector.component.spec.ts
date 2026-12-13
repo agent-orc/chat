@@ -87,6 +87,54 @@ describe('ModelSelectorComponent', () => {
     expect(fixture.componentInstance.pickerOpen()).toBe(false);
   });
 
+  it('shows a per-CLI disabledReason and skips that CLI for click and arrow keys', async () => {
+    const fixture = await createSelector({
+      cliOptions: [
+        ...CLIS,
+        { id: 'gemini', label: 'Gemini', icon: '✦', disabledReason: 'Not allowed in this project' },
+      ] satisfies ChatCliOption[],
+    });
+    const requested = vi.fn();
+    fixture.componentInstance.catalogRequested.subscribe(requested);
+    open(fixture);
+    requested.mockClear();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const gemini = root.querySelector<HTMLButtonElement>(
+      '[data-testid="cac-model-selector-picker-cli-gemini"]',
+    )!;
+    expect(gemini.disabled).toBe(true);
+    const reason = root.querySelector('[data-testid="cac-model-selector-picker-cli-gemini-reason"]')!;
+    expect(reason.textContent?.trim()).toBe('Not allowed in this project');
+    expect(gemini.getAttribute('aria-describedby')).toBe(reason.id);
+    expect(
+      root
+        .querySelector('[data-testid="cac-model-selector-picker-cli-codex"]')!
+        .hasAttribute('disabled'),
+    ).toBe(false);
+    expect(root.querySelector('.model-picker__pills--cli')).not.toBeNull();
+    expect(fixture.componentInstance.cliDisabledReason('gemini')).toBe(
+      'Not allowed in this project',
+    );
+    expect(fixture.componentInstance.cliDisabledReason('codex')).toBeNull();
+
+    fixture.componentInstance.onCliPillClick('gemini');
+    expect(fixture.componentInstance.draftCliType()).toBe('claude');
+    expect(requested).not.toHaveBeenCalled();
+
+    // Arrow navigation wraps over the available CLIs only.
+    fixture.componentInstance.onCliPillKeydown(
+      'codex',
+      new KeyboardEvent('keydown', { key: 'ArrowRight' }),
+    );
+    expect(fixture.componentInstance.draftCliType()).toBe('claude');
+    fixture.componentInstance.onCliPillKeydown(
+      'claude',
+      new KeyboardEvent('keydown', { key: 'End' }),
+    );
+    expect(fixture.componentInstance.draftCliType()).toBe('codex');
+  });
+
   it('keeps the picker open after a CLI change until Done', async () => {
     const fixture = await createSelector();
     const committed = vi.fn();

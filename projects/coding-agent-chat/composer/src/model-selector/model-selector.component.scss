@@ -56,12 +56,13 @@
      the composer's overflow-hidden .chat container. */
   position: fixed;
   z-index: 40;
-  min-width: 300px;
+  width: min(380px, calc(100vw - var(--studio-spacing-4, 16px) * 2));
+  min-width: min(320px, calc(100vw - var(--studio-spacing-4, 16px) * 2));
   max-width: 380px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
+  gap: var(--studio-spacing-3, 12px);
+  padding: var(--studio-spacing-3, 12px);
   border-radius: 10px;
   border: 1px solid var(--studio-border, rgba(255, 255, 255, 0.12));
   background: var(--studio-bg-elevated, #1f2430);
@@ -89,7 +90,7 @@
 .model-picker__section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--studio-spacing-2, 8px);
 }
 .model-picker__section-label {
   font-size: 10px;
@@ -101,14 +102,35 @@
 .model-picker__pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--studio-spacing-2, 8px);
 }
+/* Balanced option grids: CLIs and thinking levels share equal-width cells. */
+.model-picker__pills--cli,
+.model-picker__pills--levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.model-picker__pills--levels .model-picker__pill {
+  justify-content: center;
+}
+/* The model list scrolls inside the popover and fades out at its lower edge. */
 .model-picker__pills--column {
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
-  max-height: 220px;
+  max-height: min(236px, 34vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-block-end: var(--studio-spacing-3, 12px);
+  mask-image: linear-gradient(
+    to bottom,
+    currentColor 0,
+    currentColor calc(100% - var(--studio-spacing-3, 12px)),
+    transparent 100%
+  );
+  scrollbar-color: var(--studio-border-strong, var(--studio-border)) transparent;
+  scrollbar-width: thin;
 }
 .model-picker__pill {
   display: inline-flex;
@@ -125,7 +147,7 @@
   cursor: pointer;
   text-align: left;
 }
-.model-picker__pill:hover {
+.model-picker__pill:hover:not(:disabled) {
   background: var(--studio-bg-hover, rgba(255, 255, 255, 0.06));
 }
 .model-picker__pill--active {
@@ -137,6 +159,30 @@
 .model-picker__pill--row {
   border-radius: 7px;
   justify-content: flex-start;
+}
+.model-picker__pill--cli {
+  min-width: 0;
+  min-height: 48px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--studio-spacing-1, 4px);
+  border-radius: 7px;
+}
+.model-picker__pill:disabled {
+  cursor: not-allowed;
+  color: var(--studio-fg-muted, #64748b);
+  background: var(--studio-surface-muted, transparent);
+}
+.model-picker__pill:disabled .model-picker__pill-icon,
+.model-picker__pill:disabled .model-picker__pill-label {
+  opacity: 0.72;
+}
+.model-picker__pill-reason {
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--studio-fg-dim, #94a3b8);
+  font-weight: 400;
 }
 .model-picker__pill-hint {
   margin-left: auto;

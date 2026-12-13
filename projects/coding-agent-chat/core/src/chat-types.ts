@@ -9,7 +9,11 @@
  */
 
 export type ChatRole = 'user' | 'agent' | 'orchestrator' | 'system';
-import type { TurnMetadata } from './turn-metadata';
+import type {
+  TurnMetadata,
+  TurnMetadataBinding,
+  TurnMetadataBindingCapabilities,
+} from './turn-metadata';
 
 interface ChatAttachmentBase {
   /** Display label (alt text). */
@@ -110,6 +114,10 @@ export interface ChatMessage {
   provenance?: ChatTurnProvenance | null;
   /** Optional capability-filtered usage and execution facts for this assistant turn. */
   turnMetadata?: TurnMetadata | null;
+  /** Flat per-turn metadata binding, used when {@link turnMetadata} is absent. */
+  metadata?: TurnMetadataBinding | null;
+  /** Facts the host can report for {@link metadata}; derived from present values when omitted. */
+  metadataCapabilities?: TurnMetadataBindingCapabilities | null;
   /**
    * `bubble` (default) renders the normal chat bubble. `notice` renders a
    * centered divider line instead — for meta events that belong in the

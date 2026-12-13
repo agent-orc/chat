@@ -141,6 +141,9 @@
                   @for (item of row.items; track item.id) {
                     <li
                       class="msg__item"
+                      [class.msg__item--streaming]="item.streaming"
+                      [attr.aria-busy]="item.streaming ? 'true' : null"
+                      [attr.data-streaming]="item.streaming ? 'true' : null"
                       [class.msg__item--collapsible]="item.collapsible"
                       [class.msg__item--expanded]="isItemExpanded(item.id)"
                       [attr.data-testid]="'conversation-message-item'"
@@ -240,6 +243,48 @@
                   [event]="row.event"
                   (openSourceLocation)="emitOpenSourceLocation($event, row.event.rawRange)"
                 />
+              </li>
+            }
+          }
+
+          @case ('toolBurstGroup') {
+            @if (showTools()) {
+              <li
+                class="conv__row conv__row--burst conv__row--burst-group"
+                data-testid="conversation-tool-burst-group"
+                [attr.data-step-count]="row.items.length"
+              >
+                <button
+                  type="button"
+                  class="burst-group__summary"
+                  data-testid="conversation-tool-burst-group-toggle"
+                  [class.burst-group__summary--failed]="row.failedSteps > 0"
+                  [attr.aria-expanded]="isBurstGroupExpanded(row.id)"
+                  [attr.aria-controls]="burstGroupPanelId(row)"
+                  (click)="toggleBurstGroup(row.id)"
+                >
+                  <span class="burst-group__glyph" aria-hidden="true">🔧</span>
+                  <span
+                    class="burst-group__label"
+                    data-testid="conversation-tool-burst-group-label"
+                    >{{ burstGroupLabel(row) }}</span
+                  >
+                  <span class="burst-group__caret" aria-hidden="true">{{
+                    isBurstGroupExpanded(row.id) ? '▾' : '▸'
+                  }}</span>
+                </button>
+                @if (isBurstGroupExpanded(row.id)) {
+                  <ol class="burst-group__items" [id]="burstGroupPanelId(row)">
+                    @for (burst of row.items; track burst.id) {
+                      <li data-testid="conversation-tool-burst-group-item">
+                        <cac-tool-burst-chip
+                          [event]="burst"
+                          (openSourceLocation)="emitOpenSourceLocation($event, burst.rawRange)"
+                        />
+                      </li>
+                    }
+                  </ol>
+                }
               </li>
             }
           }
