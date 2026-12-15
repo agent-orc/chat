@@ -1,3 +1,8 @@
+---
+tags: [ui-ux, execution-and-runner, docs, architecture, accessibility]
+taggingStatus: tagged
+---
+
 # Follow-up delivery: steer, queue, interrupt
 
 `<cac-chat>` keeps the composer usable while an agent works. A message typed
