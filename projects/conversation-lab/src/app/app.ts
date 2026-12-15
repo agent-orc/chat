@@ -32,6 +32,7 @@ import {
   type LabScenarioKind,
   type LiveScenario,
 } from './lab-scenarios';
+import { FollowUpLabHost, type FollowUpLabMode } from './follow-up-lab-host';
 import { LabLightboxService } from './lab-lightbox.service';
 import { ScenarioPlayer, type ReplayMode } from './scenario-player';
 import { WORKBENCH_CLI_TYPES, WorkbenchLiveSession, type WorkbenchCliType } from './workbench-live';
@@ -102,6 +103,10 @@ export class App {
     } else if (scenario.kind === 'events') {
       this.showcaseEvents.set(scenario.events);
     }
+    this.followUp.reset();
+    if (scenario.kind === 'events' && scenario.followUpHost) {
+      this.followUp.startRunningTurn();
+    }
   }
 
   // ── Settings persistence (survive F5) ─────────────────────────────────────
@@ -138,6 +143,27 @@ export class App {
     LAB_SCENARIOS[0].kind === 'events' ? LAB_SCENARIOS[0].events : [],
   );
 
+  // ── Follow-up delivery (simulated host) ─────────────────────────────────
+
+  /** Simulated host of the "Steer and queue while a turn runs" scenario. */
+  protected readonly followUp = new FollowUpLabHost({
+    appendTurn: (text, steered) =>
+      this.showcaseEvents.update((list) => [
+        ...list,
+        userTurnEvent(steered ? `${text}\n\n_(steered into the running turn)_` : text),
+      ]),
+  });
+
+  /** True while the selected scenario uses the simulated follow-up host. */
+  protected readonly followUpScenario = computed(() => {
+    const scenario = this.scenario();
+    return scenario.kind === 'events' && scenario.followUpHost === true;
+  });
+
+  protected setFollowUpMode(value: string): void {
+    this.followUp.setMode(value as FollowUpLabMode);
+  }
+
   /** What the conversation view renders, depending on the scenario kind. */
   protected readonly events = computed<readonly ConversationEvent[]>(() => {
     switch (this.scenario().kind) {
@@ -169,7 +195,7 @@ export class App {
       case 'replay':
         return this.player.playing();
       default:
-        return false;
+        return this.followUpScenario() && this.followUp.turnRunning();
     }
   });
 
@@ -481,6 +507,10 @@ export class App {
         this.player.appendUserLine(text);
         return;
       default:
+        if (this.followUpScenario()) {
+          this.followUp.submit(text);
+          return;
+        }
         this.showcaseEvents.update((list) => [...list, userTurnEvent(text)]);
     }
   }

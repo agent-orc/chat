@@ -9,6 +9,35 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
 
 ## [Unreleased]
 
+### Added
+
+- Follow-up delivery in `<cac-chat>`: new `followUpCapabilities` input
+  (`ChatFollowUpCapabilities` `{ steer, queue, interrupt }`, defaults
+  `{ steer: false, queue: true, interrupt: stoppable }`). While a turn is
+  pending, Enter emits the new `followUpSteer {id, text, attachments?}` when
+  `steer` is true and `followUpQueued` otherwise; Tab and a small Queue action
+  next to Send emit `followUpQueued`. Stop follows `interrupt`.
+- A one-line key hint under the composer while a turn runs; new `steerHint`
+  and `queueHint` inputs replace the text (an empty string hides it).
+- `ChatQueuedFollowUp.delivery` (`waiting`, `in-turn`, `queued`, `sent`,
+  `not-delivered`) and `reason`. The list shows the state per item, announces
+  changes in an `aria-live="polite"` region, and offers Send again (new
+  `followUpRetry {id}` output) and Remove for not-delivered items.
+- `FollowUpController` in `coding-agent-chat/core`: a pure controller that
+  keeps the follow-up list for hosts without a session runtime, merges queued
+  follow-ups into the next turn on `turnEnded()` (separator line
+  `FOLLOW_UP_MERGE_SEPARATOR`), and tracks steer, sent and not-delivered
+  states. New helpers `resolveFollowUpCapabilities`, `canQueueFollowUp`,
+  `followUpDelivery` and `setFollowUpDelivery`; the 0.6.0 queue helpers stay.
+- Conversation Lab scenario "Steer and queue while a turn runs" with a
+  simulated host, and `docs/follow-up-delivery.md`.
+
+### Changed
+
+- With `allowInputWhilePending`, Tab during a pending turn now queues the draft
+  instead of moving focus, and the key hint line is shown. Hosts that set no
+  new input otherwise behave as in 0.6.0.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

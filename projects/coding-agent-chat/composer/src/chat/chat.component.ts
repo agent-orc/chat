@@ -38,9 +38,14 @@ import {
   ChatSubmitEvent,
   ChatToolbarItem,
   ChatTurnProvenance,
+  canQueueFollowUp,
   createFollowUpId,
+  resolveFollowUpCapabilities,
+  type ChatFollowUpCapabilities,
+  type ChatFollowUpDelivery,
   type ChatFollowUpEdit,
   type ChatFollowUpRef,
+  type ChatFollowUpSteer,
   type ChatQueuedFollowUp,
   summarizeTurnMetadataSources,
   turnMetadataSourceChips,
@@ -119,6 +124,15 @@ interface MessageDetailRow {
 type RenderedItem = RenderedMessage | RenderedEvent;
 
 let chatInstanceCounter = 0;
+
+/** Visible (and announced) label per follow-up delivery state. */
+const FOLLOW_UP_STATE_LABELS: Record<ChatFollowUpDelivery, string> = {
+  waiting: 'Sending…',
+  'in-turn': 'In the running turn',
+  queued: 'Queued for the next turn',
+  sent: 'Sent as the next turn',
+  'not-delivered': 'Not delivered',
+};
 
 /**
  * Reusable chat surface. Pure presentation layer: owns the draft and
@@ -256,7 +270,7 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   /** Emitted once per Stop click or Esc press while a stoppable reply is pending. */
   readonly stopRequested = output<void>();
   /** True while the composer's primary action is Stop instead of Send. */
-  readonly showStop = computed(() => this.pending() && this.stoppable());
+  readonly showStop = computed(() => this.pending() && this.capabilities().interrupt);
 
   /**
    * Keep the composer usable while a reply is pending. Submitting during a
@@ -281,8 +295,60 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   readonly followUpEdited = output<ChatFollowUpEdit>();
   /** Remove a queued follow-up without sending it. */
   readonly followUpRemoved = output<ChatFollowUpRef>();
-  /** True while a submit queues a follow-up instead of sending. */
+  /**
+   * What the host's CLI can do with a message typed during a running turn.
+   * Missing fields default to `{ steer: false, queue: true, interrupt:
+   * stoppable }`, which is the 0.6.0 behaviour.
+   */
+  readonly followUpCapabilities = input<Partial<ChatFollowUpCapabilities> | null>(null);
+  /**
+   * Hint under the composer while a turn runs and Enter steers. Null uses
+   * the default text; an empty string hides the hint.
+   */
+  readonly steerHint = input<string | null>(null);
+  /**
+   * Hint under the composer while a turn runs and Enter queues. Null uses
+   * the default text; an empty string hides the hint.
+   */
+  readonly queueHint = input<string | null>(null);
+  /** A draft to hand into the running turn (Enter while pending, `steer` on). */
+  readonly followUpSteer = output<ChatFollowUpSteer>();
+  /** Send a not-delivered follow-up again. */
+  readonly followUpRetry = output<ChatFollowUpRef>();
+  /** The effective capabilities after defaults. */
+  readonly capabilities = computed(() =>
+    resolveFollowUpCapabilities(this.followUpCapabilities(), this.stoppable()),
+  );
+  /** True while a pending turn takes follow-ups (steer or queue). */
   readonly queueing = computed(() => this.pending() && this.allowInputWhilePending());
+  /** True while Enter hands the draft into the running turn. */
+  readonly steering = computed(() => this.queueing() && this.capabilities().steer);
+  /** True while Tab and the Queue action hold the draft for the next turn. */
+  readonly canQueueDuringTurn = computed(
+    () => this.queueing() && canQueueFollowUp(this.capabilities()),
+  );
+  /** The one-line key hint under the composer while a turn runs, or null. */
+  readonly pendingHint = computed<string | null>(() => {
+    if (!this.queueing()) return null;
+    const custom = this.steering() ? this.steerHint() : this.queueHint();
+    if (custom !== null) return custom.trim() || null;
+    if (!this.steering()) return 'Enter: after this turn';
+    return this.canQueueDuringTurn()
+      ? 'Enter: into the running turn · Tab: after this turn'
+      : 'Enter: into the running turn';
+  });
+  /** True when every listed follow-up only waits (the 0.6.0 "Queued" title). */
+  readonly allFollowUpsQueued = computed(() =>
+    this.queuedFollowUps().every((item) => (item.delivery ?? 'queued') === 'queued'),
+  );
+  /** Polite announcement of the latest delivery-state changes. */
+  readonly followUpAnnouncement = signal('');
+  /** Delivery state per id as last seen; null before the first list arrives. */
+  private announcedDelivery: Map<string, ChatFollowUpDelivery | undefined> | null = null;
+  private readonly followUpAnnounceEffect = effect(() => {
+    const items = this.queuedFollowUps();
+    untracked(() => this.announceDeliveryChanges(items));
+  });
   /** Draft lock: the host's `disabled`, lifted while follow-ups can be queued. */
   readonly composerLocked = computed(() => this.disabled() && !this.queueing());
   /** Id of the queued follow-up being edited inline, if any. */
@@ -291,6 +357,8 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   readonly followUpEditDraft = signal('');
   /** Per-instance id so two composers on one page label their own queue. */
   readonly queueTitleId = `cac-chat-queue-${++chatInstanceCounter}`;
+  /** Per-instance id of the key hint, referenced by the textarea. */
+  readonly pendingHintId = `${this.queueTitleId}-hint`;
   /**
    * Slice E: emitted when the user clicks an inline event card's
    * action affordance (e.g. "Open task" on a /bug confirmation card).
@@ -526,6 +594,7 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
     for (const draft of this.drafts()) URL.revokeObjectURL(draft.previewUrl);
     this.autoScrollEffect.destroy();
     this.virtualBoundsEffect.destroy();
+    this.followUpAnnounceEffect.destroy();
   }
 
   canSend(): boolean {
@@ -588,10 +657,27 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
 
   onSubmit(event: Event): void {
     event.preventDefault();
+    this.submitDraft(this.steering() ? 'steer' : 'queue');
+  }
+
+  /** Queue the draft for the next turn (Tab or the Queue action while pending). */
+  queueDraft(event?: Event): void {
+    event?.preventDefault();
+    if (!this.canQueueDuringTurn()) return;
+    this.submitDraft('queue');
+  }
+
+  /**
+   * Hand the draft over. While a turn is pending it becomes a follow-up in
+   * the given mode; otherwise it is a normal `submitMessage`.
+   */
+  private submitDraft(mode: 'steer' | 'queue'): void {
     if (this.composerLocked() || !this.canSend()) return;
     const text = this.draftText.trim();
     const attachments = this.drafts();
-    if (this.queueing()) {
+    if (this.queueing() && mode === 'steer') {
+      this.followUpSteer.emit({ id: createFollowUpId(), text, attachments });
+    } else if (this.queueing()) {
       this.followUpQueued.emit({
         id: createFollowUpId(),
         text,
@@ -611,6 +697,31 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   sendFollowUpNow(item: ChatQueuedFollowUp): void {
     if (this.editingFollowUpId() === item.id) this.cancelFollowUpEdit();
     this.followUpSendNow.emit({ id: item.id });
+  }
+
+  retryFollowUp(item: ChatQueuedFollowUp): void {
+    this.followUpRetry.emit({ id: item.id });
+  }
+
+  /** Visible label of a follow-up's delivery state; null for a plain 0.6.0 item. */
+  followUpStateLabel(item: ChatQueuedFollowUp): string | null {
+    return item.delivery ? FOLLOW_UP_STATE_LABELS[item.delivery] : null;
+  }
+
+  private announceDeliveryChanges(items: readonly ChatQueuedFollowUp[]): void {
+    const previous = this.announcedDelivery;
+    this.announcedDelivery = new Map(items.map((item) => [item.id, item.delivery]));
+    // The first list is the starting point, not a change.
+    if (previous === null) return;
+    const lines: string[] = [];
+    for (const item of items) {
+      if (!item.delivery || previous.get(item.id) === item.delivery) continue;
+      const reason = item.delivery === 'not-delivered' && item.reason ? ` (${item.reason})` : '';
+      lines.push(
+        `${FOLLOW_UP_STATE_LABELS[item.delivery]}: ${this.followUpExcerpt(item)}${reason}`,
+      );
+    }
+    if (lines.length > 0) this.followUpAnnouncement.set(lines.join('. '));
   }
 
   removeFollowUp(item: ChatQueuedFollowUp): void {
@@ -679,6 +790,25 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
     // board, tab, or list navigation.
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.stopPropagation();
+      return;
+    }
+
+    // Tab while a turn runs queues the draft for the next turn. With an empty
+    // draft (or when queueing is not possible) Tab moves focus as usual, so
+    // keyboard users are never trapped in the composer.
+    if (event.key === 'Tab') {
+      if (
+        event.shiftKey ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.isComposing ||
+        !this.canQueueDuringTurn() ||
+        !this.canSend()
+      ) {
+        return;
+      }
+      this.queueDraft(event);
       return;
     }
 

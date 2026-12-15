@@ -637,3 +637,23 @@ export const LAB_INTERACTIVE_EVENTS: readonly ConversationEvent[] = [
     rawRange: nextRange(),
   },
 ];
+
+/** Opening turn of the "Steer and queue while a turn runs" scenario. */
+export const LAB_FOLLOW_UP_EVENTS: readonly ConversationEvent[] = [
+  {
+    id: 'follow-up-user',
+    kind: 'message.user',
+    timestamp: at(40),
+    actor: 'You',
+    body: 'Refactor the settings page into smaller components.',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'follow-up-agent',
+    kind: 'message.orchestrator',
+    timestamp: at(41),
+    actor: 'Orchestrator',
+    body: 'Starting with the theme section. The simulated host above plays the running turn: type while it runs, press Enter to steer and Tab to queue, then end the turn.',
+    rawRange: nextRange(),
+  },
+];

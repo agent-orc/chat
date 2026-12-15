@@ -613,3 +613,19 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+// ── Follow-up delivery scenario ───────────────────────────────────────────
+.lab-follow-up-bar__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.lab-follow-up-bar__log {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 12px;
+  color: var(--studio-fg-dim, #94a3b8);
+}

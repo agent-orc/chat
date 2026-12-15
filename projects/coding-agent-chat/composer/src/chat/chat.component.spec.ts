@@ -1016,3 +1016,273 @@ describe('ChatComponent queued follow-ups', () => {
     expect(stops).toBe(0);
   });
 });
+
+describe('ChatComponent follow-up delivery', () => {
+  async function typeDraft(fixture: ComponentFixture<ChatComponent>, text: string): Promise<void> {
+    const textarea = query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!;
+    textarea.value = text;
+    textarea.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  function press(
+    fixture: ComponentFixture<ChatComponent>,
+    key: string,
+    init: KeyboardEventInit = {},
+  ): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!.dispatchEvent(event);
+    return event;
+  }
+
+  function collect(fixture: ComponentFixture<ChatComponent>) {
+    const out = { steer: [] as string[], queued: [] as string[], submitted: [] as string[] };
+    fixture.componentInstance.followUpSteer.subscribe((e) => out.steer.push(e.text));
+    fixture.componentInstance.followUpQueued.subscribe((e) => out.queued.push(e.text));
+    fixture.componentInstance.submitMessage.subscribe((e) => out.submitted.push(e.text));
+    return out;
+  }
+
+  const pendingInputs = { pending: true, allowInputWhilePending: true };
+
+  it('Enter steers into the running turn when the CLI can steer', async () => {
+    const fixture = await createChat({
+      ...pendingInputs,
+      followUpCapabilities: { steer: true, queue: true, interrupt: true },
+    });
+    const out = collect(fixture);
+    const steerIds: string[] = [];
+    fixture.componentInstance.followUpSteer.subscribe((e) => steerIds.push(e.id));
+    await typeDraft(fixture, 'also run lint');
+    const event = press(fixture, 'Enter');
+    await fixture.whenStable();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(out).toEqual({ steer: ['also run lint'], queued: [], submitted: [] });
+    expect(steerIds[0]).toMatch(/^fu-/);
+    expect(query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!.value).toBe('');
+    // Stop from `interrupt`, Send (steer) and the small Queue action are all offered.
+    expect(query(fixture, '[data-testid="chat-stop"]')).not.toBeNull();
+    expect(query(fixture, '[data-testid="chat-steer-submit"]')).not.toBeNull();
+    expect(query<HTMLButtonElement>(fixture, '[data-testid="chat-queue-submit"]')!.type).toBe(
+      'button',
+    );
+  });
+
+  it('Enter queues when the CLI cannot steer (fallback)', async () => {
+    const fixture = await createChat({
+      ...pendingInputs,
+      followUpCapabilities: { steer: false, queue: true, interrupt: false },
+    });
+    const out = collect(fixture);
+    await typeDraft(fixture, 'next please');
+    press(fixture, 'Enter');
+    expect(out).toEqual({ steer: [], queued: ['next please'], submitted: [] });
+    expect(query(fixture, '[data-testid="chat-steer-submit"]')).toBeNull();
+  });
+
+  it('Tab queues during a pending turn regardless of steer', async () => {
+    for (const steer of [true, false]) {
+      const fixture = await createChat({
+        ...pendingInputs,
+        followUpCapabilities: { steer, queue: true },
+      });
+      const out = collect(fixture);
+      await typeDraft(fixture, `tab ${steer}`);
+      const event = press(fixture, 'Tab');
+      expect(event.defaultPrevented).toBe(true);
+      expect(out).toEqual({ steer: [], queued: [`tab ${steer}`], submitted: [] });
+    }
+  });
+
+  it('the Queue action next to Send queues while steering', async () => {
+    const fixture = await createChat({ ...pendingInputs, followUpCapabilities: { steer: true } });
+    const out = collect(fixture);
+    await typeDraft(fixture, 'after this');
+    query<HTMLButtonElement>(fixture, '[data-testid="chat-queue-submit"]')!.click();
+    await fixture.whenStable();
+    expect(out).toEqual({ steer: [], queued: ['after this'], submitted: [] });
+    await typeDraft(fixture, 'into it');
+    query<HTMLButtonElement>(fixture, '[data-testid="chat-steer-submit"]')!.click();
+    expect(out.steer).toEqual(['into it']);
+  });
+
+  it('Tab keeps moving focus with no pending turn, an empty draft or Shift held', async () => {
+    const idle = await createChat({ allowInputWhilePending: true });
+    const idleOut = collect(idle);
+    await typeDraft(idle, 'draft');
+    expect(press(idle, 'Tab').defaultPrevented).toBe(false);
+    expect(idleOut.queued).toEqual([]);
+
+    const pending = await createChat(pendingInputs);
+    const out = collect(pending);
+    expect(press(pending, 'Tab').defaultPrevented).toBe(false);
+    await typeDraft(pending, 'draft');
+    expect(press(pending, 'Tab', { shiftKey: true }).defaultPrevented).toBe(false);
+    expect(out.queued).toEqual([]);
+  });
+
+  it('Shift+Enter keeps inserting a newline while steering', async () => {
+    const fixture = await createChat({ ...pendingInputs, followUpCapabilities: { steer: true } });
+    const out = collect(fixture);
+    await typeDraft(fixture, 'line one');
+    expect(press(fixture, 'Enter', { shiftKey: true }).defaultPrevented).toBe(false);
+    expect(out).toEqual({ steer: [], queued: [], submitted: [] });
+  });
+
+  it('Tab does not queue when the CLI steers but cannot queue', async () => {
+    const fixture = await createChat({
+      ...pendingInputs,
+      followUpCapabilities: { steer: true, queue: false },
+    });
+    const out = collect(fixture);
+    await typeDraft(fixture, 'x');
+    expect(press(fixture, 'Tab').defaultPrevented).toBe(false);
+    expect(out.queued).toEqual([]);
+    expect(query(fixture, '[data-testid="chat-queue-submit"]')).toBeNull();
+    expect(query(fixture, '[data-testid="chat-pending-hint"]')?.textContent?.trim()).toBe(
+      'Enter: into the running turn',
+    );
+  });
+
+  it('shows the key hint for the current capabilities and links it to the draft', async () => {
+    const fixture = await createChat({ ...pendingInputs, followUpCapabilities: { steer: true } });
+    const hint = query<HTMLElement>(fixture, '[data-testid="chat-pending-hint"]')!;
+    expect(hint.textContent?.trim()).toBe('Enter: into the running turn · Tab: after this turn');
+    const textarea = query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!;
+    expect(textarea.getAttribute('aria-describedby')).toBe(hint.id);
+
+    fixture.componentRef.setInput('followUpCapabilities', { steer: false });
+    await fixture.whenStable();
+    expect(query(fixture, '[data-testid="chat-pending-hint"]')?.textContent?.trim()).toBe(
+      'Enter: after this turn',
+    );
+
+    fixture.componentRef.setInput('pending', false);
+    await fixture.whenStable();
+    expect(query(fixture, '[data-testid="chat-pending-hint"]')).toBeNull();
+    expect(textarea.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('uses steerHint and queueHint, and hides the hint when both are empty', async () => {
+    const fixture = await createChat({
+      ...pendingInputs,
+      followUpCapabilities: { steer: true },
+      steerHint: 'Enter adds to the turn',
+      queueHint: 'Enter waits',
+    });
+    expect(query(fixture, '[data-testid="chat-pending-hint"]')?.textContent?.trim()).toBe(
+      'Enter adds to the turn',
+    );
+    fixture.componentRef.setInput('followUpCapabilities', null);
+    await fixture.whenStable();
+    expect(query(fixture, '[data-testid="chat-pending-hint"]')?.textContent?.trim()).toBe(
+      'Enter waits',
+    );
+    fixture.componentRef.setInput('steerHint', '');
+    fixture.componentRef.setInput('queueHint', '');
+    await fixture.whenStable();
+    expect(query(fixture, '[data-testid="chat-pending-hint"]')).toBeNull();
+  });
+
+  it('shows no hint without allowInputWhilePending', async () => {
+    const fixture = await createChat({ pending: true, stoppable: true });
+    expect(query(fixture, '[data-testid="chat-pending-hint"]')).toBeNull();
+  });
+
+  it('interrupt in the capabilities controls Stop', async () => {
+    const fixture = await createChat({
+      pending: true,
+      stoppable: true,
+      followUpCapabilities: { interrupt: false },
+    });
+    expect(query(fixture, '[data-testid="chat-stop"]')).toBeNull();
+    fixture.componentRef.setInput('followUpCapabilities', { steer: true });
+    await fixture.whenStable();
+    expect(query(fixture, '[data-testid="chat-stop"]')).not.toBeNull();
+  });
+
+  it('renders every delivery state with the matching actions', async () => {
+    const fixture = await createChat({
+      pending: true,
+      queuedFollowUps: [
+        { id: 'w', text: 'waiting one', delivery: 'waiting' },
+        { id: 'i', text: 'in turn one', delivery: 'in-turn' },
+        { id: 'q', text: 'queued one', delivery: 'queued' },
+        { id: 's', text: 'sent one', delivery: 'sent' },
+        { id: 'n', text: 'failed one', delivery: 'not-delivered', reason: 'runner offline' },
+      ],
+    });
+    const host = fixture.nativeElement as HTMLElement;
+    const items = Array.from(host.querySelectorAll<HTMLElement>('[data-testid="chat-queue-item"]'));
+    const state = (el: HTMLElement) =>
+      el
+        .querySelector('[data-testid="chat-queue-state"]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
+    expect(items.map(state)).toEqual([
+      'Sending…',
+      'In the running turn',
+      'Queued for the next turn',
+      'Sent as the next turn',
+      'Not delivered · runner offline',
+    ]);
+    expect(items.map((el) => el.getAttribute('data-delivery'))).toEqual([
+      'waiting',
+      'in-turn',
+      'queued',
+      'sent',
+      'not-delivered',
+    ]);
+    const buttons = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll('button')).map((b) => b.textContent?.trim());
+    expect(items.map(buttons)).toEqual([
+      [],
+      [],
+      ['Send now', 'Edit', 'Remove'],
+      [],
+      ['Send again', 'Remove'],
+    ]);
+    expect(query(fixture, '.chat__queue-title')?.textContent).toContain('Follow-ups · 5');
+
+    const retried: string[] = [];
+    const removed: string[] = [];
+    fixture.componentInstance.followUpRetry.subscribe((e) => retried.push(e.id));
+    fixture.componentInstance.followUpRemoved.subscribe((e) => removed.push(e.id));
+    const retry = items[4].querySelector<HTMLButtonElement>('[data-testid="chat-queue-retry"]')!;
+    expect(retry.getAttribute('aria-label')).toBe('Send again: failed one');
+    retry.click();
+    items[4].querySelector<HTMLButtonElement>('[data-testid="chat-queue-remove"]')!.click();
+    expect(retried).toEqual(['n']);
+    expect(removed).toEqual(['n']);
+  });
+
+  it('announces delivery-state changes in a polite live region', async () => {
+    const fixture = await createChat({
+      pending: true,
+      queuedFollowUps: [{ id: 'a', text: 'check the tests', delivery: 'waiting' }],
+    });
+    const live = query<HTMLElement>(fixture, '[data-testid="chat-follow-up-status"]')!;
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    // The first list is the starting point, not a change.
+    expect(live.textContent?.trim()).toBe('');
+
+    fixture.componentRef.setInput('queuedFollowUps', [
+      { id: 'a', text: 'check the tests', delivery: 'in-turn' },
+    ]);
+    await fixture.whenStable();
+    expect(live.textContent?.trim()).toBe('In the running turn: check the tests');
+
+    fixture.componentRef.setInput('queuedFollowUps', [
+      { id: 'a', text: 'check the tests', delivery: 'in-turn' },
+      { id: 'b', text: 'and the docs', delivery: 'not-delivered', reason: 'session closed' },
+    ]);
+    await fixture.whenStable();
+    expect(live.textContent?.trim()).toBe('Not delivered: and the docs (session closed)');
+
+    // Plain 0.6.0 items (no delivery) are not announced.
+    fixture.componentRef.setInput('queuedFollowUps', [{ id: 'c', text: 'plain' }]);
+    await fixture.whenStable();
+    expect(live.textContent?.trim()).toBe('Not delivered: and the docs (session closed)');
+  });
+});

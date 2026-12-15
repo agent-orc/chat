@@ -148,6 +148,54 @@
   </section>
 }
 
+@if (followUpScenario()) {
+  <section
+    class="lab-live-bar lab-follow-up-bar"
+    aria-label="Simulated follow-up host"
+    data-testid="lab-follow-up-bar"
+  >
+    <label class="lab-live-bar__field">
+      <span>CLI kind</span>
+      <select
+        data-testid="lab-follow-up-mode"
+        [value]="followUp.mode()"
+        (change)="setFollowUpMode($any($event.target).value)"
+      >
+        <option value="steer">Steer-capable (Claude Code, Codex, Antigravity)</option>
+        <option value="queue">Queue only (Gemini CLI)</option>
+      </select>
+    </label>
+    <button
+      type="button"
+      class="lab-live-bar__start"
+      data-testid="lab-follow-up-end"
+      [disabled]="!followUp.turnRunning()"
+      (click)="followUp.endTurn()"
+    >
+      End the turn
+    </button>
+    <label class="lab-follow-up-bar__toggle">
+      <input
+        type="checkbox"
+        data-testid="lab-follow-up-fail"
+        [checked]="followUp.failNextDelivery()"
+        (change)="followUp.failNextDelivery.set($any($event.target).checked)"
+      />
+      Fail the next delivery
+    </label>
+    <span class="lab-live-bar__status" data-testid="lab-follow-up-status">
+      {{ followUp.turnRunning() ? 'Turn running' : 'No turn running' }}
+    </span>
+    @if (followUp.log().length > 0) {
+      <ol class="lab-follow-up-bar__log" data-testid="lab-follow-up-log">
+        @for (line of followUp.log(); track $index) {
+          <li>{{ line }}</li>
+        }
+      </ol>
+    }
+  </section>
+}
+
 <main class="lab-columns">
   <section class="lab-panel" aria-label="Conversation view and composer">
     <h2>
@@ -177,6 +225,17 @@
       [permissionControl]="labPermission()"
       [contextUsage]="labContext()"
       [contextBusy]="labContextBusy()"
+      [pending]="followUpScenario() && followUp.turnRunning()"
+      [allowInputWhilePending]="followUpScenario()"
+      [followUpCapabilities]="followUpScenario() ? followUp.capabilities() : null"
+      [queuedFollowUps]="followUpScenario() ? followUp.items() : []"
+      (followUpSteer)="followUp.onSteer($event)"
+      (followUpQueued)="followUp.onQueued($event)"
+      (followUpSendNow)="followUp.onSendNow($event)"
+      (followUpRetry)="followUp.onRetry($event)"
+      (followUpEdited)="followUp.onEdited($event)"
+      (followUpRemoved)="followUp.onRemoved($event)"
+      (stopRequested)="followUp.onStop()"
       (submitMessage)="onComposerSubmit($event)"
       (modelCommit)="onModelCommit($event)"
       (modelCatalogRequested)="onModelCatalogRequested($event)"

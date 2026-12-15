@@ -245,4 +245,46 @@ describe('App', () => {
     expect(recompiled.querySelector('[data-testid="lab-replay-stream"]')).toBeTruthy();
     expect(document.documentElement.getAttribute('data-studio-theme')).toBe('light');
   });
+  it('runs the steer-and-queue scenario against a simulated host', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled
+      .querySelector<HTMLButtonElement>('[data-testid="lab-scenario-follow-up-delivery"]')!
+      .click();
+    await fixture.whenStable();
+
+    expect(compiled.querySelector('[data-testid="lab-follow-up-bar"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="lab-follow-up-status"]')?.textContent).toContain(
+      'Turn running',
+    );
+    // A turn runs and the host can steer: the composer says what Enter does.
+    expect(compiled.querySelector('[data-testid="chat-pending-hint"]')?.textContent).toContain(
+      'Enter: into the running turn',
+    );
+
+    const textarea = compiled.querySelector<HTMLTextAreaElement>('[data-testid="chat-input"]')!;
+    textarea.value = 'queue this';
+    textarea.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }));
+    await fixture.whenStable();
+    expect(compiled.querySelector('[data-testid="chat-queue-state"]')?.textContent).toContain(
+      'Queued for the next turn',
+    );
+
+    const mode = compiled.querySelector<HTMLSelectElement>('[data-testid="lab-follow-up-mode"]')!;
+    mode.value = 'queue';
+    mode.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(compiled.querySelector('[data-testid="chat-pending-hint"]')?.textContent?.trim()).toBe(
+      'Enter: after this turn',
+    );
+
+    compiled.querySelector<HTMLButtonElement>('[data-testid="lab-follow-up-end"]')!.click();
+    await fixture.whenStable();
+    expect(compiled.querySelector('[data-testid="chat-queue-state"]')?.textContent).toContain(
+      'Sent as the next turn',
+    );
+  });
 });

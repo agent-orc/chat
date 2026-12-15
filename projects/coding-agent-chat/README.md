@@ -205,6 +205,36 @@ onSendNow({ id }: ChatFollowUpRef) {
 then shows each queued message below the feed. `true` keeps the old
 "Queued" status strip without a list.
 
+### Steer, queue and delivery states
+
+`[followUpCapabilities]` (`ChatFollowUpCapabilities`: `{ steer, queue,
+interrupt }`) says what the host's CLI can do with a follow-up. Missing fields
+default to `{ steer: false, queue: true, interrupt: stoppable }`, the behaviour
+above. While a turn is pending:
+
+- Enter (and Send) emits `(followUpSteer)` (`ChatFollowUpSteer {id, text,
+attachments?}`) when `steer` is true, else `(followUpQueued)`;
+- Tab (and the small Queue action next to Send) emits `(followUpQueued)`;
+  with no turn pending or an empty draft, Tab moves focus as usual;
+- Shift+Enter inserts a newline; Stop and Esc emit `(stopRequested)` when
+  `interrupt` is true.
+
+One line under the composer says what Enter does ("Enter: into the running
+turn · Tab: after this turn" or "Enter: after this turn"); `[steerHint]` and
+`[queueHint]` replace the text, an empty string hides it.
+
+Each `ChatQueuedFollowUp` can carry `delivery` (`waiting`, `in-turn`,
+`queued`, `sent`, `not-delivered`) and `reason`. The list shows the state per
+item, announces changes in an `aria-live="polite"` region, and offers Send
+again (`(followUpRetry) {id}`) and Remove for `not-delivered`. Items without
+`delivery` render as before.
+
+Hosts without a session runtime can let `FollowUpController`
+(`coding-agent-chat/core`) keep the list: it merges queued follow-ups into the
+next turn when the host calls `turnEnded()`, and tracks every delivery state.
+See [docs/follow-up-delivery.md](../../docs/follow-up-delivery.md) for the
+modes, keys, states, capabilities per CLI and the host wiring.
+
 ## Approval blocks and option questions
 
 Two event kinds let the agent ask before it acts. Both render inside

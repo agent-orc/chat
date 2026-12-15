@@ -18,6 +18,7 @@ export * from './turn-metadata';
 export * from './attachment-contract';
 export * from './composer-controls';
 export * from './follow-up-queue';
+export * from './follow-up-controller';
 export * from './model-level-indicator';
 export * from './projection-inputs';
 export * from './cli-frame';

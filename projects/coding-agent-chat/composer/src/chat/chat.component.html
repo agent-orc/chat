@@ -355,7 +355,7 @@
     @if (queuedFollowUps().length > 0) {
       <section class="chat__queue" data-testid="chat-queue" [attr.aria-labelledby]="queueTitleId">
         <h3 class="chat__queue-title" [id]="queueTitleId">
-          Queued · {{ queuedFollowUps().length }}
+          {{ allFollowUpsQueued() ? 'Queued' : 'Follow-ups' }} · {{ queuedFollowUps().length }}
         </h3>
         <ol class="chat__queue-list">
           @for (item of queuedFollowUps(); track item.id; let i = $index) {
@@ -363,6 +363,7 @@
               class="chat__queue-item"
               data-testid="chat-queue-item"
               [attr.data-follow-up-id]="item.id"
+              [attr.data-delivery]="item.delivery ?? null"
             >
               @if (editingFollowUpId() === item.id) {
                 <textarea
@@ -404,41 +405,88 @@
                     {{ item.attachments!.length === 1 ? 'image' : 'images' }}
                   </span>
                 }
-                <div class="chat__queue-actions">
-                  <button
-                    type="button"
-                    class="chat__queue-btn chat__queue-btn--primary"
-                    data-testid="chat-queue-send-now"
-                    [attr.aria-label]="'Send now: ' + followUpExcerpt(item)"
-                    (click)="sendFollowUpNow(item)"
+                @if (followUpStateLabel(item); as stateLabel) {
+                  <span
+                    class="chat__queue-state"
+                    data-testid="chat-queue-state"
+                    [attr.data-delivery]="item.delivery"
                   >
-                    Send now
-                  </button>
-                  <button
-                    type="button"
-                    class="chat__queue-btn"
-                    data-testid="chat-queue-edit"
-                    [attr.aria-label]="'Edit queued message: ' + followUpExcerpt(item)"
-                    (click)="startFollowUpEdit(item)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="chat__queue-btn"
-                    data-testid="chat-queue-remove"
-                    [attr.aria-label]="'Remove queued message: ' + followUpExcerpt(item)"
-                    (click)="removeFollowUp(item)"
-                  >
-                    Remove
-                  </button>
-                </div>
+                    {{ stateLabel }}
+                    @if (item.delivery === 'not-delivered' && item.reason) {
+                      <span class="chat__queue-reason" data-testid="chat-queue-reason"
+                        >· {{ item.reason }}</span
+                      >
+                    }
+                  </span>
+                }
+                @if (item.delivery === 'not-delivered') {
+                  <div class="chat__queue-actions">
+                    <button
+                      type="button"
+                      class="chat__queue-btn chat__queue-btn--primary"
+                      data-testid="chat-queue-retry"
+                      [attr.aria-label]="'Send again: ' + followUpExcerpt(item)"
+                      (click)="retryFollowUp(item)"
+                    >
+                      Send again
+                    </button>
+                    <button
+                      type="button"
+                      class="chat__queue-btn"
+                      data-testid="chat-queue-remove"
+                      [attr.aria-label]="'Remove message: ' + followUpExcerpt(item)"
+                      (click)="removeFollowUp(item)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                } @else if (!item.delivery || item.delivery === 'queued') {
+                  <div class="chat__queue-actions">
+                    <button
+                      type="button"
+                      class="chat__queue-btn chat__queue-btn--primary"
+                      data-testid="chat-queue-send-now"
+                      [attr.aria-label]="'Send now: ' + followUpExcerpt(item)"
+                      (click)="sendFollowUpNow(item)"
+                    >
+                      Send now
+                    </button>
+                    <button
+                      type="button"
+                      class="chat__queue-btn"
+                      data-testid="chat-queue-edit"
+                      [attr.aria-label]="'Edit queued message: ' + followUpExcerpt(item)"
+                      (click)="startFollowUpEdit(item)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="chat__queue-btn"
+                      data-testid="chat-queue-remove"
+                      [attr.aria-label]="'Remove queued message: ' + followUpExcerpt(item)"
+                      (click)="removeFollowUp(item)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                }
               }
             </li>
           }
         </ol>
       </section>
     }
+    <!-- Delivery-state changes of follow-ups, announced politely. Always
+         rendered so the first change is announced too. -->
+    <div
+      class="chat__sr-only"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="chat-follow-up-status"
+    >
+      {{ followUpAnnouncement() }}
+    </div>
 
     <div class="chat__composer-row">
       <textarea
@@ -448,6 +496,7 @@
         rows="2"
         [placeholder]="placeholder()"
         [disabled]="composerLocked()"
+        [attr.aria-describedby]="pendingHint() ? pendingHintId : null"
         [(ngModel)]="draftText"
         [ngModelOptions]="{ standalone: true }"
         (paste)="onPaste($event)"
@@ -551,7 +600,31 @@
             {{ stopLabel() }}
           </button>
         }
-        @if (queueing()) {
+        @if (steering()) {
+          <!-- While a reply runs and the CLI can steer, submit hands the draft
+               into the running turn; Queue holds it for the next turn. -->
+          @if (canQueueDuringTurn()) {
+            <button
+              type="button"
+              class="chat__queue-action"
+              data-testid="chat-queue-submit"
+              aria-label="Queue message until the reply ends"
+              [disabled]="!canSend()"
+              (click)="queueDraft($event)"
+            >
+              {{ queueLabel() }}
+            </button>
+          }
+          <button
+            type="submit"
+            class="chat__send-btn chat__send-btn--steer"
+            data-testid="chat-steer-submit"
+            aria-label="Send into the running turn"
+            [disabled]="!canSend()"
+          >
+            {{ submitLabel() }}
+          </button>
+        } @else if (queueing()) {
           <!-- While a reply runs, submit queues a follow-up; Stop (if offered)
                stays beside it. -->
           <button
@@ -575,5 +648,10 @@
         }
       </div>
     </div>
+    @if (pendingHint(); as hint) {
+      <p class="chat__pending-hint" data-testid="chat-pending-hint" [id]="pendingHintId">
+        {{ hint }}
+      </p>
+    }
   </form>
 </div>

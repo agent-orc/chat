@@ -35,6 +35,7 @@ import {
 
 import {
   LAB_CONVERSATION_EVENTS,
+  LAB_FOLLOW_UP_EVENTS,
   LAB_IMAGE_EVENTS,
   LAB_INTERACTIVE_EVENTS,
   LAB_TURN_METADATA_MESSAGES,
@@ -57,6 +58,11 @@ export interface EventsScenario extends LabScenarioBase {
   events: readonly ConversationEvent[];
   /** Optional `<cac-chat>` turns for composer/message-specific fixtures. */
   messages?: readonly ChatMessage[];
+  /**
+   * Drive the composer with the simulated follow-up host (steer, queue,
+   * delivery states) instead of plain appended user turns.
+   */
+  followUpHost?: boolean;
 }
 
 /** Scripted raw lines replayed through `projectConversation`. */
@@ -354,6 +360,15 @@ export const LAB_SCENARIOS: readonly LabScenario[] = [
     description:
       'The 0.6.0 interactive blocks: a mermaid diagram rendered lazily with its source one click away, an approval request with Approve / Edit / Reject, and an option question with a recommended option and free text. Each block answers once and then turns read-only.',
     events: LAB_INTERACTIVE_EVENTS,
+  },
+  {
+    id: 'follow-up-delivery',
+    kind: 'events',
+    title: 'Steer and queue while a turn runs',
+    description:
+      'A simulated host with a running turn. Steer-capable mode: Enter hands a follow-up into the running turn, Tab queues it. Queue-only mode: Enter queues. End the turn and the queued messages go out merged as the next turn; turn on "Fail the next delivery" to see a not-delivered follow-up with Send again.',
+    events: LAB_FOLLOW_UP_EVENTS,
+    followUpHost: true,
   },
   {
     id: 'happy-path',
