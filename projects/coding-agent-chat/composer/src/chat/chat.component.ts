@@ -19,6 +19,7 @@ import {
   MarkdownImageLightboxDirective,
   TooltipDirective,
   CHAT_TURN_METADATA_OPTIONS,
+  ParticipantAvatarComponent,
   TurnMetadataLineComponent,
 } from 'coding-agent-chat/shared';
 import { MarkdownViewComponent } from 'coding-agent-chat/markdown';
@@ -39,6 +40,16 @@ import {
   ChatToolbarItem,
   ChatTurnProvenance,
   canQueueFollowUp,
+  filterMentionCandidates,
+  findMentionQuery,
+  insertMention,
+  participantMention,
+  sameParticipant,
+  type ChatMentionCandidate,
+  type ChatMentionInserted,
+  type ChatParticipant,
+  type ChatRecipientChange,
+  type MentionQuery,
   createFollowUpId,
   resolveFollowUpCapabilities,
   type ChatFollowUpCapabilities,
@@ -57,6 +68,7 @@ import { RoleBadgeComponent } from '../role-badge/role-badge.component';
 import { ModelSelectorComponent } from '../model-selector/model-selector.component';
 import { PermissionSelectComponent } from '../permission-select/permission-select.component';
 import { ContextRingComponent } from '../context-ring/context-ring.component';
+import { RecipientChipComponent } from '../recipient-chip/recipient-chip.component';
 import {
   groupIntoPhases,
   groupIntoSuperPhases,
@@ -87,6 +99,12 @@ interface RenderedMessage {
    * operator can tell "history" apart from "live failure".
    */
   staleError: boolean;
+  /**
+   * False when the previous rendered row is a message of the same
+   * {@link ChatMessage.author}; the bubble then continues under that header.
+   * Messages without an author always show their header.
+   */
+  showHeader: boolean;
 }
 
 interface RenderedEvent {
@@ -164,6 +182,8 @@ const FOLLOW_UP_STATE_LABELS: Record<ChatFollowUpDelivery, string> = {
     PermissionSelectComponent,
     ContextRingComponent,
     TurnMetadataLineComponent,
+    ParticipantAvatarComponent,
+    RecipientChipComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chat.component.html',
@@ -315,6 +335,48 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   readonly followUpSteer = output<ChatFollowUpSteer>();
   /** Send a not-delivered follow-up again. */
   readonly followUpRetry = output<ChatFollowUpRef>();
+
+  // ── Participants (0.8.0) ───────────────────────────────────────────────
+  /**
+   * Participants offered when the user types `@`. The list filters by
+   * handle, name and role; a candidate with `disabledReason` shows the reason
+   * and cannot be chosen. The same list feeds the recipient menu.
+   */
+  readonly mentionCandidates = input<readonly ChatMentionCandidate[]>([]);
+  /** Emitted once per completed `@handle` with the chosen participant's id. */
+  readonly mentionInserted = output<ChatMentionInserted>();
+  /**
+   * Who receives the next message. Null addresses the Studio chat. The
+   * recipient chip above the input shows it whenever a recipient or mention
+   * candidates are set.
+   */
+  readonly recipient = input<ChatParticipant | null>(null);
+  /** Why {@link recipient} answers; shown on the chip as `To @handle · reason`. */
+  readonly recipientReason = input<string>('');
+  /** Label of the recipient entry without a participant. */
+  readonly studioChatLabel = input<string>('Studio chat');
+  /** Emitted once per recipient change from the chip menu; `null` is the Studio chat. */
+  readonly recipientChanged = output<ChatRecipientChange>();
+  /** True when the recipient chip is shown. */
+  readonly showRecipientChip = computed(
+    () => this.recipient() !== null || this.mentionCandidates().length > 0,
+  );
+  /** The `@` query at the caret, or null when no mention is being typed. */
+  readonly mentionQuery = signal<MentionQuery | null>(null);
+  /** Index of the highlighted entry in {@link mentionResults}. */
+  readonly mentionActiveIndex = signal(0);
+  /** Candidates matching the current `@` query. */
+  readonly mentionResults = computed<ChatMentionCandidate[]>(() => {
+    const query = this.mentionQuery();
+    if (query === null) return [];
+    return filterMentionCandidates(this.mentionCandidates(), query.query);
+  });
+  /** True while the `@` suggestion list is open. */
+  readonly mentionOpen = computed(() => this.mentionResults().length > 0);
+  /** DOM id of the highlighted suggestion, for `aria-activedescendant`. */
+  readonly mentionActiveId = computed(() =>
+    this.mentionOpen() ? `${this.mentionListId}-${this.mentionActiveIndex()}` : null,
+  );
   /** The effective capabilities after defaults. */
   readonly capabilities = computed(() =>
     resolveFollowUpCapabilities(this.followUpCapabilities(), this.stoppable()),
@@ -359,6 +421,8 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   readonly queueTitleId = `cac-chat-queue-${++chatInstanceCounter}`;
   /** Per-instance id of the key hint, referenced by the textarea. */
   readonly pendingHintId = `${this.queueTitleId}-hint`;
+  /** Per-instance id of the `@` suggestion list. */
+  readonly mentionListId = `${this.queueTitleId}-mentions`;
   /**
    * Slice E: emitted when the user clicks an inline event card's
    * action affordance (e.g. "Open task" on a /bug confirmation card).
@@ -493,6 +557,7 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
             ? turnMetadataSourceChips(message, this.metadataOptions())
             : [],
         staleError: isStaleError(message.timestamp, !!message.error),
+        showHeader: true,
       };
     });
     const eventItems: RenderedItem[] = this.events().map((event) => ({
@@ -516,7 +581,24 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
     // `superPhases()` computed signals stay alive: they still drive
     // the F7 stale-error cutoff above, and the verbose-debug overlay's
     // Phases tab computes its own grouping over the same shape.
-    return mergeByTimestamp(messageItems, eventItems);
+    const merged = mergeByTimestamp(messageItems, eventItems);
+    // Consecutive bubbles of the same author share one header. Any other row
+    // in between (an event or a notice) starts a new header.
+    let previous: RenderedItem | null = null;
+    for (const item of merged) {
+      if (
+        item.kind === 'message' &&
+        item.message.author &&
+        previous?.kind === 'message' &&
+        previous.message.presentation !== 'notice' &&
+        item.message.presentation !== 'notice' &&
+        sameParticipant(previous.message.author, item.message.author)
+      ) {
+        item.showHeader = false;
+      }
+      previous = item;
+    }
+    return merged;
   });
 
   /**
@@ -688,6 +770,7 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
       this.submitMessage.emit({ text, attachments });
     }
     this.draftText = '';
+    this.closeMentions();
     this.drafts.set([]);
     this.attachmentError.set(null);
     this.stickToBottom.set(true);
@@ -780,6 +863,8 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
   }
 
   onInputKeydown(event: KeyboardEvent): void {
+    if (this.mentionOpen() && !event.isComposing && this.onMentionKeydown(event)) return;
+
     if (event.key === 'Escape' && !event.isComposing && this.showStop()) {
       this.requestStop(event);
       return;
@@ -820,6 +905,84 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
     if (event.isComposing) return;
     event.preventDefault();
     this.onSubmit(event);
+  }
+
+  /** Re-read the `@` query at the caret after the draft or caret changed. */
+  updateMentionQuery(): void {
+    const textarea = this.inputRef()?.nativeElement;
+    if (!textarea || this.mentionCandidates().length === 0) {
+      this.closeMentions();
+      return;
+    }
+    const caret = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? caret;
+    const query = caret === end ? findMentionQuery(textarea.value, caret) : null;
+    const previous = this.mentionQuery();
+    if (query?.start !== previous?.start || query?.query !== previous?.query) {
+      this.mentionActiveIndex.set(0);
+    }
+    this.mentionQuery.set(query);
+  }
+
+  closeMentions(): void {
+    this.mentionQuery.set(null);
+    this.mentionActiveIndex.set(0);
+  }
+
+  /** Keys of the open `@` list. Returns true when the key was handled. */
+  private onMentionKeydown(event: KeyboardEvent): boolean {
+    const count = this.mentionResults().length;
+    switch (event.key) {
+      case 'ArrowDown':
+        this.mentionActiveIndex.update((index) => (index + 1) % count);
+        break;
+      case 'ArrowUp':
+        this.mentionActiveIndex.update((index) => (index - 1 + count) % count);
+        break;
+      case 'Enter':
+      case 'Tab':
+        if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+        // A disabled candidate cannot be chosen; the key does nothing else
+        // either, so Enter never sends a half-typed mention.
+        this.chooseMention(this.mentionActiveIndex());
+        break;
+      case 'Escape':
+        this.closeMentions();
+        break;
+      default:
+        return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  }
+
+  /** Insert the mention at `index` of the list; disabled candidates are refused. */
+  chooseMention(index: number): void {
+    const candidate = this.mentionResults()[index];
+    const query = this.mentionQuery();
+    const textarea = this.inputRef()?.nativeElement;
+    if (!candidate || !query || !textarea || candidate.disabledReason) return;
+    const caret = query.start + 1 + query.query.length;
+    const next = insertMention(textarea.value, query.start, caret, candidate);
+    this.draftText = next.text;
+    textarea.value = next.text;
+    textarea.setSelectionRange(next.caret, next.caret);
+    this.closeMentions();
+    this.mentionInserted.emit({ participantId: candidate.id });
+    textarea.focus();
+  }
+
+  /** Mouse choice keeps the focus in the textarea. */
+  onMentionMousedown(event: MouseEvent, index: number): void {
+    event.preventDefault();
+    this.mentionActiveIndex.set(index);
+    this.chooseMention(index);
+  }
+
+  /** `@handle` of a participant, or its name when it has none. */
+  mention(participant: ChatParticipant): string {
+    return participantMention(participant);
   }
 
   onPaste(event: ClipboardEvent): void {

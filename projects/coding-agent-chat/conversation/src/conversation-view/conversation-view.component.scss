@@ -264,6 +264,11 @@
   font-weight: 650;
   color: color-mix(in srgb, var(--role-accent) 80%, currentColor);
 }
+/* Participant header (0.8.0): avatar, name and muted role. */
+.msg__role {
+  font-size: 11px;
+  color: var(--studio-fg-muted, #64748b);
+}
 .msg__target {
   font-size: 11px;
   color: color-mix(in srgb, currentColor 62%, transparent);
@@ -1288,4 +1293,62 @@
 .conv__queued-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Handover between participants (0.8.0): a full-width divider with both
+   handles and the reason; the optional summary expands below it. */
+.conv__row--handover {
+  display: block;
+  padding: 4px 10px;
+}
+.handover__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--studio-fg-dim, #94a3b8);
+}
+.handover__rule {
+  flex: 1 1 24px;
+  min-width: 16px;
+  height: 1px;
+  background: var(--studio-border-strong, rgba(255, 255, 255, 0.16));
+}
+.handover__text {
+  flex: 0 1 auto;
+  text-align: center;
+}
+.handover__glyph {
+  margin-right: 4px;
+}
+.handover__who {
+  font-weight: 650;
+  color: var(--studio-fg, #e2e8f0);
+}
+.handover__toggle {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--studio-border, rgba(255, 255, 255, 0.12));
+  background: transparent;
+  color: var(--studio-fg-dim, #94a3b8);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.handover__toggle:hover {
+  background: var(--studio-bg-hover, rgba(255, 255, 255, 0.06));
+}
+.handover__toggle:focus-visible {
+  outline: 2px solid var(--studio-accent, #d97757);
+  outline-offset: 1px;
+}
+.handover__summary {
+  display: block;
+  margin: 6px auto 0;
+  max-width: 640px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--studio-bg-hover, rgba(255, 255, 255, 0.04));
+  font-size: 12px;
 }

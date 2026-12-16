@@ -87,6 +87,7 @@
               class="conv__row conv__row--message"
               [class.conv__row--continued]="!row.showHeader"
               [attr.data-actor]="row.actor"
+              [attr.data-author-id]="row.author?.id ?? null"
               [attr.data-item-count]="row.items.length"
               [attr.data-show-header]="row.showHeader ? 'true' : 'false'"
               [attr.data-session-id]="row.meta.sessionIdFull ?? null"
@@ -100,8 +101,26 @@
                     [cacTooltip]="metaTooltip(row)"
                     [attr.data-testid]="'conversation-message-head'"
                   >
-                    <span class="msg__avatar" aria-hidden="true">{{ actorGlyph(row.actor) }}</span>
-                    <span class="msg__actor">{{ actorLabel(row.actor) }}</span>
+                    @if (row.author; as author) {
+                      <cac-participant-avatar
+                        class="msg__participant-avatar"
+                        [participant]="author"
+                        [size]="20"
+                      />
+                      <span class="msg__actor" data-testid="conversation-message-author">{{
+                        author.name
+                      }}</span>
+                      @if (author.role) {
+                        <span class="msg__role" data-testid="conversation-message-role">{{
+                          author.role
+                        }}</span>
+                      }
+                    } @else {
+                      <span class="msg__avatar" aria-hidden="true">{{
+                        actorGlyph(row.actor)
+                      }}</span>
+                      <span class="msg__actor">{{ actorLabel(row.actor) }}</span>
+                    }
                     @if (row.items.length > 1) {
                       <span class="msg__count" data-testid="conversation-message-count"
                         >{{ row.items.length }} events</span
@@ -582,6 +601,58 @@
                 [answer]="localQuestionAnswers().get(row.id) ?? null"
                 (chosen)="onOptionChosen($event)"
               />
+            </li>
+          }
+
+          @case ('handover') {
+            <li
+              class="conv__row conv__row--handover"
+              data-testid="conversation-handover"
+              [attr.data-from]="row.event.from.id"
+              [attr.data-to]="row.event.to.id"
+            >
+              <div
+                class="handover"
+                role="group"
+                [attr.aria-label]="'Handover: ' + handoverText(row.event)"
+              >
+                <div class="handover__line">
+                  <span class="handover__rule" aria-hidden="true"></span>
+                  <span class="handover__text" data-testid="conversation-handover-text">
+                    <span class="handover__glyph" aria-hidden="true">⇄</span>
+                    <strong class="handover__who">{{ mention(row.event.from) }}</strong>
+                    handed over to
+                    <strong class="handover__who">{{ mention(row.event.to) }}</strong>
+                    @if (handoverReason(row.event); as reason) {
+                      <span class="handover__reason">: {{ reason }}</span>
+                    }
+                  </span>
+                  @if (handoverSummary(row.event)) {
+                    <button
+                      type="button"
+                      class="handover__toggle"
+                      data-testid="conversation-handover-toggle"
+                      [attr.aria-expanded]="isHandoverExpanded(row.id) ? 'true' : 'false'"
+                      [attr.aria-controls]="
+                        isHandoverExpanded(row.id) ? 'handover-summary-' + row.id : null
+                      "
+                      (click)="toggleHandover(row.id)"
+                    >
+                      {{ isHandoverExpanded(row.id) ? 'Hide summary' : 'Summary' }}
+                    </button>
+                  }
+                  <span class="handover__rule" aria-hidden="true"></span>
+                </div>
+                @if (isHandoverExpanded(row.id) && handoverSummary(row.event); as summary) {
+                  <cac-markdown
+                    class="handover__summary"
+                    [attr.id]="'handover-summary-' + row.id"
+                    [source]="summary"
+                    [dense]="true"
+                    testId="conversation-handover-summary"
+                  />
+                }
+              </div>
             </li>
           }
 

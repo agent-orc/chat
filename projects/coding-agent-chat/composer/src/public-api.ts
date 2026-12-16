@@ -15,3 +15,4 @@ export * from './chat/chat.component';
 export * from './model-selector/model-selector.component';
 export * from './permission-select/permission-select.component';
 export * from './context-ring/context-ring.component';
+export * from './recipient-chip/recipient-chip.component';

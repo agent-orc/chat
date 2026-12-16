@@ -14,6 +14,7 @@ import type {
   TurnMetadataBinding,
   TurnMetadataBindingCapabilities,
 } from './turn-metadata';
+import type { ChatParticipant } from './chat-participant';
 
 interface ChatAttachmentBase {
   /** Display label (alt text). */
@@ -125,6 +126,13 @@ export interface ChatMessage {
    * Sonnet 5 → Opus 4.8". Notice text is rendered as plain text.
    */
   presentation?: 'bubble' | 'notice';
+  /**
+   * Who wrote the message (0.8.0). When set, the bubble header shows the
+   * participant's avatar, name and role, and consecutive messages of the same
+   * author share one header. When absent the header shows the role label as
+   * before.
+   */
+  author?: ChatParticipant | null;
 }
 
 export interface ChatDraftAttachment {
@@ -249,4 +257,6 @@ export interface ChatEvent {
    * in the project-conversation projection.
    */
   decisionType?: string;
+  /** Participant the event is attributed to (0.8.0); shown in the card head when set. */
+  author?: ChatParticipant | null;
 }

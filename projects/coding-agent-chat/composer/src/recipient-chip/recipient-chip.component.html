@@ -1,0 +1,92 @@
+<button
+  #trigger
+  type="button"
+  class="recipient-chip"
+  data-testid="chat-recipient-chip"
+  aria-haspopup="menu"
+  [class.recipient-chip--open]="menuOpen()"
+  [attr.aria-expanded]="menuOpen() ? 'true' : 'false'"
+  [attr.aria-controls]="menuOpen() ? menuId : null"
+  [attr.aria-label]="ariaLabel()"
+  [attr.data-recipient-id]="selectedId()"
+  [disabled]="disabled()"
+  (click)="toggleMenu($event)"
+  (keydown)="onTriggerKeydown($event)"
+>
+  <span class="recipient-chip__prefix">To</span>
+  @if (shown(); as participant) {
+    <cac-participant-avatar [participant]="participant" [size]="16" />
+  }
+  <span class="recipient-chip__who" data-testid="chat-recipient-label">{{ shownLabel() }}</span>
+  @if (shownReason(); as reason) {
+    <span class="recipient-chip__reason" data-testid="chat-recipient-reason"
+      ><span aria-hidden="true">·</span> {{ reason }}</span
+    >
+  }
+  <span class="recipient-chip__caret" aria-hidden="true">▾</span>
+</button>
+
+@if (menuOpen()) {
+  <div
+    class="recipient-menu__backdrop"
+    data-testid="chat-recipient-menu-backdrop"
+    (mousedown)="closeMenu(); $event.preventDefault()"
+  ></div>
+  <div
+    class="recipient-menu"
+    role="menu"
+    aria-label="Choose recipient"
+    data-testid="chat-recipient-menu"
+    [id]="menuId"
+    [cacAnchoredPopover]="trigger"
+    popoverAlign="left"
+    (mousedown)="$event.stopPropagation()"
+    (keydown)="onMenuKeydown($event)"
+  >
+    @for (entry of entries(); track entry.id ?? '') {
+      @if (entry.participant === null) {
+        <div class="recipient-menu__separator" role="separator"></div>
+      }
+      <button
+        #menuItem
+        type="button"
+        role="menuitemradio"
+        class="recipient-menu__item"
+        tabindex="-1"
+        [class.recipient-menu__item--checked]="isChecked(entry)"
+        [class.recipient-menu__item--disabled]="!!entry.disabledReason"
+        [attr.aria-checked]="isChecked(entry) ? 'true' : 'false'"
+        [attr.aria-disabled]="entry.disabledReason ? 'true' : null"
+        [attr.data-testid]="'chat-recipient-option-' + (entry.id ?? 'studio-chat')"
+        (click)="choose(entry)"
+      >
+        <span class="recipient-menu__check" aria-hidden="true">{{
+          isChecked(entry) ? '✓' : ''
+        }}</span>
+        @if (entry.participant; as participant) {
+          <cac-participant-avatar [participant]="participant" [size]="18" />
+          <span class="recipient-menu__text">
+            <span class="recipient-menu__name">{{ participant.name }}</span>
+            <span class="recipient-menu__meta">
+              @if (participant.handle) {
+                <span>{{ entry.label }}</span>
+              }
+              @if (participant.role) {
+                <span>{{ participant.role }}</span>
+              }
+            </span>
+            @if (entry.disabledReason) {
+              <span class="recipient-menu__reason" data-testid="chat-recipient-option-reason"
+                >Unavailable: {{ entry.disabledReason }}</span
+              >
+            }
+          </span>
+        } @else {
+          <span class="recipient-menu__text">
+            <span class="recipient-menu__name">{{ entry.label }}</span>
+          </span>
+        }
+      </button>
+    }
+  </div>
+}

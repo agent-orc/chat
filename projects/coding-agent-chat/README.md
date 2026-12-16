@@ -260,6 +260,44 @@ recommended, extra options beyond six are dropped, see
 buttons; the recommended option says so in its accessible name. The older
 `agent.needsInput` kind stays display-only for loop-guard transcripts.
 
+## Participants, mentions and handovers
+
+A conversation can name who speaks (0.8.0). `ChatParticipant` is
+`{ id, name, handle?, role?, kind: 'person' | 'agent' | 'system', avatar? }`;
+`avatar` is `{ initials, colorIndex: 1..8, imageUrl? }`. Without an avatar the
+renderer shows a monogram from the name in a stable colour derived from the
+id (`resolveParticipantAvatar`). Colour is never the only cue: the monogram
+and the name always show, and the avatar is labelled `Avatar of <name>`.
+Override the eight colours with `--cac-participant-1` … `--cac-participant-8`.
+
+- **Authors.** Set `author` on a `MessageEvent` (any `ConversationEvent`
+  accepts it) or on a `ChatMessage` / `ChatEvent`. The message header then
+  shows avatar, name and the role in muted text, and consecutive messages of
+  the same author share one header. Messages without `author` render the
+  actor header as before.
+- **Mentions.** `<cac-chat [mentionCandidates]>` takes
+  `ChatMentionCandidate[]` (a participant plus an optional `disabledReason`).
+  Typing `@` opens a list filtered by handle, name and role; ArrowUp/ArrowDown
+  move, Enter or Tab inserts `@handle `, Esc closes. A disabled candidate
+  shows `Unavailable: <reason>` and cannot be chosen. `(mentionInserted)`
+  emits `{ participantId }` once per completed mention; a host that switches
+  the recipient on a typed mention does so in this handler.
+- **Recipient chip.** `[recipient]` (`ChatParticipant | null`) and
+  `[recipientReason]` render `To @handle · reason` above the input whenever a
+  recipient or mention candidates are set. Its menu lists the candidates and a
+  `Studio chat` entry (label: `[studioChatLabel]`). `(recipientChanged)` emits
+  `{ participantId }` (`null` for the Studio chat) once per change; choosing
+  the current recipient or a disabled candidate emits nothing. Bind the new
+  recipient back through `[recipient]`. The chip is also exported as
+  `<cac-recipient-chip>`.
+- **Handover.** `conversation.handover` (`ConversationHandoverEvent`:
+  `{ from, to, reason, summary? }`) renders in `<cac-conversation-view>` as a
+  full-width divider `@from handed over to @to: reason`; a markdown `summary`
+  is collapsed behind a Summary toggle.
+
+Which participant answers, who may be mentioned, and what a handover means
+stay with the host; the library only renders and reports the choices.
+
 ## Mermaid diagrams
 
 A ` ```mermaid ` fence in any `<cac-markdown>` body renders as a diagram.

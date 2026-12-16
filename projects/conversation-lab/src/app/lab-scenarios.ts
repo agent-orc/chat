@@ -38,6 +38,7 @@ import {
   LAB_FOLLOW_UP_EVENTS,
   LAB_IMAGE_EVENTS,
   LAB_INTERACTIVE_EVENTS,
+  LAB_PARTICIPANT_EVENTS,
   LAB_TURN_METADATA_MESSAGES,
   LAB_TURN_METADATA_EVENTS,
 } from './lab-fixtures';
@@ -64,6 +65,8 @@ export interface EventsScenario extends LabScenarioBase {
    * delivery states) instead of plain appended user turns.
    */
   followUpHost?: boolean;
+  /** Offer team members as mention candidates and recipients in the composer. */
+  participants?: boolean;
 }
 
 /** Scripted raw lines replayed through `projectConversation`. */
@@ -354,6 +357,15 @@ export const LAB_SCENARIOS: readonly LabScenario[] = [
     description:
       'The 0.6.0 interactive blocks: a mermaid diagram rendered lazily with its source one click away, an approval request with Approve / Edit / Reject, and an option question with a recommended option and free text. Each block answers once and then turns read-only.',
     events: LAB_INTERACTIVE_EVENTS,
+  },
+  {
+    id: 'participants',
+    kind: 'events',
+    title: 'Team members as chat partners',
+    description:
+      'The 0.8.0 participants: message headers with avatar, name and role, two messages of one author under one header, and a handover divider with a collapsible summary. In the composer, type @ to mention a member (Cy is paused and cannot be chosen) and use the recipient chip to switch between members and the Studio chat.',
+    events: LAB_PARTICIPANT_EVENTS,
+    participants: true,
   },
   {
     id: 'follow-up-delivery',

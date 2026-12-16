@@ -67,29 +67,53 @@
                   [attr.aria-busy]="item.message.pending ? 'true' : null"
                   [class.chat__msg--error]="!!item.message.error"
                   [class.chat__msg--stale-error]="item.staleError"
+                  [class.chat__msg--continued]="!item.showHeader"
                   [attr.data-testid]="'chat-msg-' + item.message.role"
                   [attr.data-turn-id]="item.message.id"
+                  [attr.data-author-id]="item.message.author?.id ?? null"
+                  [attr.aria-label]="
+                    !item.showHeader && item.message.author ? item.message.author.name : null
+                  "
                 >
-                  <header class="chat__msg-head">
-                    @if (item.message.role === 'user') {
-                      <span class="chat__msg-role">You</span>
-                    } @else {
-                      <cac-role-badge [author]="item.message.role" />
-                    }
-                    <div class="chat__msg-head-meta">
-                      <span
-                        class="chat__msg-time"
-                        [cacTooltip]="formatDateTime(item.message.timestamp)"
-                        >{{ item.formattedTime }}</span
-                      >
-                      @for (chip of item.provenanceChips; track chip.label + ':' + chip.value) {
-                        <span class="chat__msg-meta-chip" [cacTooltip]="chip.tooltip ?? chip.value">
-                          <span class="chat__msg-meta-label">{{ chip.label }}</span>
-                          <span class="chat__msg-meta-value">{{ chip.value }}</span>
+                  @if (item.showHeader) {
+                    <header class="chat__msg-head" data-testid="chat-msg-head">
+                      @if (item.message.author; as author) {
+                        <span class="chat__msg-author" data-testid="chat-msg-author">
+                          <cac-participant-avatar [participant]="author" [size]="20" />
+                          <span class="chat__msg-author-name" data-testid="chat-msg-author-name">{{
+                            author.name
+                          }}</span>
+                          @if (author.role) {
+                            <span
+                              class="chat__msg-author-role"
+                              data-testid="chat-msg-author-role"
+                              >{{ author.role }}</span
+                            >
+                          }
                         </span>
+                      } @else if (item.message.role === 'user') {
+                        <span class="chat__msg-role">You</span>
+                      } @else {
+                        <cac-role-badge [author]="item.message.role" />
                       }
-                    </div>
-                  </header>
+                      <div class="chat__msg-head-meta">
+                        <span
+                          class="chat__msg-time"
+                          [cacTooltip]="formatDateTime(item.message.timestamp)"
+                          >{{ item.formattedTime }}</span
+                        >
+                        @for (chip of item.provenanceChips; track chip.label + ':' + chip.value) {
+                          <span
+                            class="chat__msg-meta-chip"
+                            [cacTooltip]="chip.tooltip ?? chip.value"
+                          >
+                            <span class="chat__msg-meta-label">{{ chip.label }}</span>
+                            <span class="chat__msg-meta-value">{{ chip.value }}</span>
+                          </span>
+                        }
+                      </div>
+                    </header>
+                  }
                   <cac-markdown
                     class="chat__msg-body chat__msg-body--markdown"
                     [source]="item.message.text"
@@ -168,6 +192,12 @@
                   (click)="toggleEventExpanded(item.event.id)"
                 >
                   <span class="chat__event-icon" aria-hidden="true">{{ item.icon }}</span>
+                  @if (item.event.author; as author) {
+                    <span class="chat__event-author" data-testid="chat-event-author">
+                      <cac-participant-avatar [participant]="author" [size]="16" />
+                      {{ author.name }}
+                    </span>
+                  }
                   <span class="chat__event-kind">{{ item.label }}</span>
                   <span class="chat__event-summary">{{ item.event.summary }}</span>
                   <span class="chat__event-time">{{ item.formattedTime }}</span>
@@ -488,17 +518,77 @@
       {{ followUpAnnouncement() }}
     </div>
 
+    @if (showRecipientChip()) {
+      <div class="chat__recipient" data-testid="chat-recipient">
+        <cac-recipient-chip
+          [recipient]="recipient()"
+          [reason]="recipientReason()"
+          [candidates]="mentionCandidates()"
+          [studioChatLabel]="studioChatLabel()"
+          [disabled]="composerLocked()"
+          (recipientChanged)="recipientChanged.emit($event)"
+        />
+      </div>
+    }
+
+    @if (mentionOpen()) {
+      <ul
+        class="chat__mentions"
+        role="listbox"
+        aria-label="Mention suggestions"
+        data-testid="chat-mention-list"
+        [id]="mentionListId"
+      >
+        @for (candidate of mentionResults(); track candidate.id; let i = $index) {
+          <li
+            class="chat__mention"
+            role="option"
+            data-testid="chat-mention-option"
+            [id]="mentionListId + '-' + i"
+            [class.chat__mention--active]="i === mentionActiveIndex()"
+            [class.chat__mention--disabled]="!!candidate.disabledReason"
+            [attr.aria-selected]="i === mentionActiveIndex() ? 'true' : 'false'"
+            [attr.aria-disabled]="candidate.disabledReason ? 'true' : null"
+            [attr.data-participant-id]="candidate.id"
+            (mousedown)="onMentionMousedown($event, i)"
+          >
+            <cac-participant-avatar [participant]="candidate" [size]="18" />
+            <span class="chat__mention-name">{{ candidate.name }}</span>
+            @if (candidate.handle) {
+              <span class="chat__mention-handle">{{ mention(candidate) }}</span>
+            }
+            @if (candidate.role) {
+              <span class="chat__mention-role">{{ candidate.role }}</span>
+            }
+            @if (candidate.disabledReason) {
+              <span class="chat__mention-reason" data-testid="chat-mention-reason"
+                >Unavailable: {{ candidate.disabledReason }}</span
+              >
+            }
+          </li>
+        }
+      </ul>
+    }
+
     <div class="chat__composer-row">
       <textarea
         #input
         class="chat__input"
         data-testid="chat-input"
         rows="2"
+        [attr.aria-autocomplete]="mentionCandidates().length > 0 ? 'list' : null"
         [placeholder]="placeholder()"
         [disabled]="composerLocked()"
         [attr.aria-describedby]="pendingHint() ? pendingHintId : null"
+        [attr.aria-controls]="mentionOpen() ? mentionListId : null"
+        [attr.aria-activedescendant]="mentionActiveId()"
         [(ngModel)]="draftText"
         [ngModelOptions]="{ standalone: true }"
+        (input)="updateMentionQuery()"
+        (click)="updateMentionQuery()"
+        (keyup.arrowleft)="updateMentionQuery()"
+        (keyup.arrowright)="updateMentionQuery()"
+        (blur)="closeMentions()"
         (paste)="onPaste($event)"
         (keydown)="onInputKeydown($event)"
       ></textarea>

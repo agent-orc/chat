@@ -9,6 +9,38 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
+### Added
+
+- Conversation participants: `ChatParticipant`
+  (`{ id, name, handle?, role?, kind, avatar? }`, avatar
+  `{ initials, colorIndex 1..8, imageUrl? }`) and an optional `author` on
+  `ConversationEvent` (shown on message rows), `ChatMessage` and `ChatEvent`.
+  Message headers show the avatar (a monogram in a categorical colour when no
+  picture is set), the name, and the role in muted text; consecutive messages
+  of the same author share one header. Messages without `author` render the
+  actor or role label as before. New shared `<cac-participant-avatar>` and
+  helpers `resolveParticipantAvatar`, `participantInitials`,
+  `participantColorIndex`, `participantMention`, `sameParticipant`.
+- `@` mentions in `<cac-chat>`: new `mentionCandidates` input
+  (`ChatMentionCandidate[]`, optional `disabledReason`). Typing `@` opens a
+  list filtered by handle, name and role; arrow keys, Enter/Tab and Esc work;
+  a disabled candidate shows its reason and cannot be chosen. New output
+  `mentionInserted {participantId}`. Pure helpers `findMentionQuery`,
+  `filterMentionCandidates`, `insertMention` in `coding-agent-chat/core`.
+- Recipient chip above the composer input: inputs `recipient`,
+  `recipientReason` and `studioChatLabel`; it reads `To @handle · reason`, and
+  its menu lists the candidates and a `Studio chat` entry. New output
+  `recipientChanged {participantId | null}`, emitted once per change. Also
+  exported as `<cac-recipient-chip>`.
+- Event kind `conversation.handover` (`ConversationHandoverEvent`
+  `{ from, to, reason, summary? }`), rendered by `<cac-conversation-view>` as
+  a full-width divider `@from handed over to @to: reason` with a collapsible
+  summary.
+- Screen-reader labels for the avatar, the recipient chip and menu, the
+  mention list (`aria-activedescendant`) and the handover divider.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added

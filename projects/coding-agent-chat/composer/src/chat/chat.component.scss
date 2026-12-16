@@ -246,6 +246,28 @@
   // badge so the two read as siblings.
   color: var(--studio-fg-dim, #94a3b8);
 }
+// Participant header (0.8.0): avatar, name, and role in muted text. The
+// name keeps its case; the uppercase eyebrow style is for role labels only.
+.chat__msg-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.chat__msg-author-name {
+  font-weight: 650;
+  color: var(--studio-fg, #e2e8f0);
+}
+.chat__msg-author-role {
+  color: var(--studio-fg-muted, #64748b);
+}
+// A bubble that continues the previous author's header sits closer to it.
+.chat__msg--continued {
+  margin-top: -4px;
+}
 .chat__msg-head-meta {
   margin-left: auto;
   display: flex;
@@ -358,7 +380,15 @@
 .chat__event--decision .chat__event-icon {
   color: var(--studio-accent, #d97757);
 }
-.chat__event--decision .chat__event-kind {
+.chat__event--decision .chat__event-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--studio-fg, #e2e8f0);
+}
+.chat__event-kind {
   color: var(--studio-accent, #d97757);
   text-transform: none;
   letter-spacing: 0.02em;
@@ -905,6 +935,59 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 40ch;
+}
+
+// Recipient chip and `@` suggestions (0.8.0), directly above the input.
+.chat__recipient {
+  display: flex;
+  min-width: 0;
+}
+.chat__mentions {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 220px;
+  overflow-y: auto;
+  border-radius: 8px;
+  border: 1px solid var(--studio-border, rgba(255, 255, 255, 0.12));
+  background: var(--studio-bg-elevated, #1f2430);
+}
+.chat__mention {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  color: var(--studio-fg-dim, #94a3b8);
+  cursor: pointer;
+}
+.chat__mention--active {
+  border-color: var(--studio-accent, #d97757);
+  background: var(--studio-bg-hover, rgba(255, 255, 255, 0.06));
+  color: var(--studio-fg, #e2e8f0);
+}
+.chat__mention--disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.chat__mention-name {
+  font-weight: 600;
+}
+.chat__mention-handle,
+.chat__mention-role {
+  color: var(--studio-fg-muted, #64748b);
+}
+.chat__mention-reason {
+  flex-basis: 100%;
+  padding-left: 24px;
+  font-size: 11.5px;
+  color: var(--studio-accent-warn, #e0a458);
 }
 
 .chat__composer-row {

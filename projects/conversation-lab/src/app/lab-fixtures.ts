@@ -11,7 +11,9 @@
 
 import type {
   ArtifactImageEvent,
+  ChatMentionCandidate,
   ChatMessage,
+  ChatParticipant,
   ConversationEvent,
   MessageEvent,
   MetricTokenEvent,
@@ -654,6 +656,72 @@ export const LAB_FOLLOW_UP_EVENTS: readonly ConversationEvent[] = [
     timestamp: at(41),
     actor: 'Orchestrator',
     body: 'Starting with the theme section. The simulated host above plays the running turn: type while it runs, press Enter to steer and Tab to queue, then end the turn.',
+    rawRange: nextRange(),
+  },
+];
+
+/** Team members of the "Team members as chat partners" scenario (0.8.0). */
+export const LAB_PARTICIPANTS: readonly ChatMentionCandidate[] = [
+  { id: 'member-ada', name: 'Ada Lovelace', handle: 'ada', role: 'Reviewer', kind: 'agent' },
+  { id: 'member-bo', name: 'Bo Chen', handle: 'bo', role: 'Planner', kind: 'agent' },
+  {
+    id: 'member-cy',
+    name: 'Cy Adler',
+    handle: 'cy',
+    role: 'Adapter author',
+    kind: 'agent',
+    disabledReason: 'Paused by the owner',
+  },
+];
+
+const LAB_PERSON: ChatParticipant = { id: 'person-robin', name: 'Robin Park', kind: 'person' };
+
+/** Messages with authors, grouping and a handover between two members. */
+export const LAB_PARTICIPANT_EVENTS: readonly ConversationEvent[] = [
+  {
+    id: 'participants-user',
+    kind: 'message.user',
+    timestamp: at(50),
+    actor: 'You',
+    author: LAB_PERSON,
+    body: '@ada can you review the login fix before it ships?',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'participants-ada-1',
+    kind: 'message.taskAgent',
+    timestamp: at(51),
+    actor: 'Agent',
+    author: LAB_PARTICIPANTS[0],
+    body: 'The fix is correct, but the token refresh has no retry budget.',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'participants-ada-2',
+    kind: 'message.taskAgent',
+    timestamp: at(51, 20),
+    actor: 'Agent',
+    author: LAB_PARTICIPANTS[0],
+    body: 'Planning a retry budget is outside my scope.',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'participants-handover',
+    kind: 'conversation.handover',
+    timestamp: at(52),
+    from: LAB_PARTICIPANTS[0],
+    to: LAB_PARTICIPANTS[1],
+    reason: 'the retry budget needs a plan',
+    summary: 'Review passed. Open item: **retry budget** for the token refresh.',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'participants-bo',
+    kind: 'message.taskAgent',
+    timestamp: at(53),
+    actor: 'Agent',
+    author: LAB_PARTICIPANTS[1],
+    body: 'I will add a card for a retry budget of three attempts.',
     rawRange: nextRange(),
   },
 ];

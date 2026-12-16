@@ -24,7 +24,7 @@ import { shortModelLabel } from 'coding-agent-chat/core';
 import { ChatComponent } from 'coding-agent-chat/composer';
 import { ConversationViewComponent } from 'coding-agent-chat/conversation';
 
-import { userTurnEvent } from './lab-fixtures';
+import { LAB_PARTICIPANTS, userTurnEvent } from './lab-fixtures';
 import {
   LAB_SCENARIOS,
   findScenario,
@@ -159,6 +159,30 @@ export class App {
     const scenario = this.scenario();
     return scenario.kind === 'events' && scenario.followUpHost === true;
   });
+
+  /** True while the selected scenario offers team members in the composer. */
+  protected readonly participantScenario = computed(() => {
+    const scenario = this.scenario();
+    return scenario.kind === 'events' && scenario.participants === true;
+  });
+  protected readonly mentionCandidates = computed(() =>
+    this.participantScenario() ? LAB_PARTICIPANTS : [],
+  );
+  /** Id of the member who receives the next message; null is the Studio chat. */
+  protected readonly recipientId = signal<string | null>('member-bo');
+  protected readonly recipient = computed(() =>
+    this.participantScenario()
+      ? (LAB_PARTICIPANTS.find((member) => member.id === this.recipientId()) ?? null)
+      : null,
+  );
+  protected readonly recipientReason = computed(() =>
+    this.recipient() ? 'chosen in the Lab' : 'no member covers this context',
+  );
+
+  /** A typed or chosen @handle switches the recipient at once. */
+  protected onRecipientChanged(participantId: string | null): void {
+    this.recipientId.set(participantId);
+  }
 
   protected setFollowUpMode(value: string): void {
     this.followUp.setMode(value as FollowUpLabMode);

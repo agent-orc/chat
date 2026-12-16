@@ -30,6 +30,7 @@ import {
   isMessageCollapsible,
   MarkdownImageLightboxDirective,
   ModelLevelIndicatorComponent,
+  ParticipantAvatarComponent,
   persistExpandedMessageIds,
   readExpandedMessageIds,
   StickToBottomDirective,
@@ -39,11 +40,14 @@ import {
   type StructuredTooltip,
 } from 'coding-agent-chat/shared';
 import {
+  participantMention,
   parseRateLimit,
+  sameParticipant,
   summarizeTurnMetadataSources,
   turnMetadataSourceChips,
   turnMetadataSummaryLabel,
   type ApprovalDecision,
+  type ChatParticipant,
   type ChatQueuedFollowUp,
   type MessageContentPayload,
   type QuestionAnswer,
@@ -57,6 +61,7 @@ import type {
   ArtifactImageEvent,
   ConversationEvent,
   ConversationEventSeverity,
+  ConversationHandoverEvent,
   FeedbackQueuedEvent,
   MessageEvent,
   MetricTokenEvent,
@@ -123,6 +128,12 @@ interface MessageGroupRow {
   /** Thinking level of the run (`thinkingLevel=` on the same marker), if named. */
   thinking: string | null;
   /**
+   * Participant who wrote the group's messages (`MessageEvent.author`), or
+   * null for legacy messages, which keep the actor header. A different
+   * author closes the group, so every bubble has one author.
+   */
+  author: ChatParticipant | null;
+  /**
    * True when this group's actor differs from the previous role-bearing row,
    * so the actor header should be shown. Consecutive same-actor groups (a tool
    * burst between two agent turns preserves the role) suppress the repeated
@@ -179,6 +190,7 @@ type RenderRow =
   | { kind: 'needsInput'; id: string; event: AgentNeedsInputEvent }
   | { kind: 'approval'; id: string; event: ApprovalRequestEvent }
   | { kind: 'question'; id: string; event: QuestionOptionsEvent }
+  | { kind: 'handover'; id: string; event: ConversationHandoverEvent }
   | { kind: 'captureFail'; id: string; event: SystemCaptureFailEvent }
   | { kind: 'parserWarning'; id: string; event: SystemParserWarningEvent }
   | { kind: 'systemStatus'; id: string; event: SystemStatusEvent }
@@ -298,6 +310,7 @@ function classifyMessageBody(body: string): ClassifiedBody {
     ApprovalBlockComponent,
     OptionQuestionComponent,
     ModelLevelIndicatorComponent,
+    ParticipantAvatarComponent,
     TurnMetadataLineComponent,
     TooltipDirective,
     StickToBottomDirective,
@@ -382,6 +395,7 @@ export class ConversationViewComponent {
 
   private readonly expandedItems = signal<ReadonlySet<string>>(readExpandedMessageIds());
   private readonly expandedWaitGroups = signal<ReadonlySet<string>>(new Set());
+  private readonly expandedHandovers = signal<ReadonlySet<string>>(new Set());
   private readonly expandedBurstGroups = signal<ReadonlySet<string>>(new Set());
 
   /**
@@ -504,6 +518,9 @@ export class ConversationViewComponent {
     // unchanged, so every run boundary has its own compact indicator.
     let lastModel: string | null = null;
     let lastThinking: string | null = null;
+    // Author of the previous role-bearing bubble; a different author re-shows
+    // the header, the same author continues under the earlier one.
+    let lastAuthor: ChatParticipant | null = null;
     const sessionCard: { row: SessionMetaRow | null } = { row: null };
 
     const closeGroup = (): void => {
@@ -518,10 +535,14 @@ export class ConversationViewComponent {
         // this bubble's DOM and shifts the reader's scroll position.
         open.id = `group:${open.actor}:${open.items[0].id}`;
         open.showHeader =
-          lastRole !== open.actor || lastModel !== open.model || lastThinking !== open.thinking;
+          lastRole !== open.actor ||
+          lastModel !== open.model ||
+          lastThinking !== open.thinking ||
+          !sameParticipant(lastAuthor, open.author);
         lastRole = open.actor;
         lastModel = open.model;
         lastThinking = open.thinking;
+        lastAuthor = open.author;
         out.push(open);
       }
       cell.open = null;
@@ -602,16 +623,19 @@ export class ConversationViewComponent {
       ts: string,
       model: string | null,
       thinking: string | null,
+      author: ChatParticipant | null,
     ): MessageGroupRow => {
       const current = cell.open;
-      // Same actor with the same model and thinking level stays in the bubble.
-      // A mid-run attribution switch (including a thinking-level change) closes
-      // the group so each bubble names one model / level pair at its boundary.
+      // Same actor and author with the same model and thinking level stays in
+      // the bubble. A mid-run attribution switch (including a thinking-level
+      // change or another author) closes the group so each bubble names one
+      // author and one model / level pair at its boundary.
       if (
         current &&
         current.actor === actor &&
         current.model === model &&
-        current.thinking === thinking
+        current.thinking === thinking &&
+        sameParticipant(current.author, author)
       )
         return current;
       closeGroup();
@@ -624,6 +648,7 @@ export class ConversationViewComponent {
         items: [],
         model,
         thinking,
+        author,
         showHeader: true,
         meta: {
           sessionIdShort: lastSeenSessionId ? shortenSessionId(lastSeenSessionId) : undefined,
@@ -746,7 +771,13 @@ export class ConversationViewComponent {
           closeGroup();
         }
 
-        const group = ensureGroup(m.kind, ts, m.model ?? null, m.thinkingLevel ?? null);
+        const group = ensureGroup(
+          m.kind,
+          ts,
+          m.model ?? null,
+          m.thinkingLevel ?? null,
+          m.author ?? null,
+        );
 
         const body = classified.payload !== undefined ? classified.payload : m.body;
         // task_started with no payload is pure bookkeeping — its timing
@@ -810,6 +841,9 @@ export class ConversationViewComponent {
           break;
         case 'question.options':
           out.push({ kind: 'question', id: e.id, event: e });
+          break;
+        case 'conversation.handover':
+          out.push({ kind: 'handover', id: e.id, event: e });
           break;
         case 'system.captureFail':
           out.push({ kind: 'captureFail', id: e.id, event: e });
@@ -1205,6 +1239,46 @@ export class ConversationViewComponent {
     return `tool-burst-group-${group.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   }
 
+  isHandoverExpanded(id: string): boolean {
+    return this.expandedHandovers().has(id);
+  }
+
+  toggleHandover(id: string): void {
+    const next = new Set(this.expandedHandovers());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.expandedHandovers.set(next);
+  }
+
+  /** `@handle` of a participant, or its name when it has none. */
+  mention(participant: ChatParticipant): string {
+    return participantMention(participant);
+  }
+
+  /** Visible divider text of a handover: `@from handed over to @to: reason`. */
+  handoverText(event: ConversationHandoverEvent): string {
+    const head = `${participantMention(event.from)} handed over to ${participantMention(event.to)}`;
+    const reason = this.handoverReason(event);
+    return reason ? `${head}: ${reason}` : head;
+  }
+
+  /** Trimmed handover reason, or null when empty. */
+  handoverReason(event: ConversationHandoverEvent): string | null {
+    return event.reason?.trim() || null;
+  }
+
+  /** Trimmed handover summary, or null when the event carries none. */
+  handoverSummary(event: ConversationHandoverEvent): string | null {
+    return event.summary?.trim() || null;
+  }
+
+  /** Title of a message header tooltip: author name and role, or the actor label. */
+  headerLabel(group: MessageGroupRow): string {
+    const author = group.author;
+    if (!author) return this.actorLabel(group.actor);
+    return author.role ? `${author.name}, ${author.role}` : author.name;
+  }
+
   isWaitGroupExpanded(groupId: string): boolean {
     return this.expandedWaitGroups().has(groupId);
   }
@@ -1289,7 +1363,7 @@ export class ConversationViewComponent {
     lines.push(
       `<div><small>First ${escapeHtml(this.formatDateTime(group.firstTs))} · Last ${escapeHtml(this.formatDateTime(group.lastTs))}</small></div>`,
     );
-    return { title: this.actorLabel(group.actor), body: lines.join('') };
+    return { title: this.headerLabel(group), body: lines.join('') };
   }
 }
 

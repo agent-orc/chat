@@ -6,7 +6,8 @@
  * directive (`cacStickToBottom`), and the markdown image lightbox directive
  * (`cacMarkdownLightbox`) decoupled from the host via the optional
  * CHAT_MEDIA_LIGHTBOX token. All selectors and injected styles are `cac-`
- * namespaced so `ViewEncapsulation.None` consumers cannot leak globally.
+ * namespaced so `ViewEncapsulation.None` consumers cannot leak globally. The
+ * participant avatar (`<cac-participant-avatar>`) is shared by both surfaces.
  */
 
 export * from './tooltip.types';
@@ -23,3 +24,4 @@ export * from './model-level-indicator.component';
 export * from './message-collapse';
 export * from './turn-metadata.token';
 export * from './turn-metadata-line.component';
+export * from './participant-avatar.component';

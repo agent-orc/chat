@@ -26,6 +26,7 @@ import type {
   TurnMetadataBinding,
   TurnMetadataBindingCapabilities,
 } from './turn-metadata';
+import type { ChatParticipant } from './chat-participant';
 
 /**
  * Lanes a task can be in when a user types into the chat of a task that is no
@@ -115,7 +116,9 @@ export type ConversationEventKind =
   // Interactive blocks (0.6.0): a proposed action awaiting a decision and a
   // question with option buttons. Both emit one typed answer per block.
   | 'approval.request'
-  | 'question.options';
+  | 'question.options'
+  // Participants (0.8.0): one participant hands the conversation to another.
+  | 'conversation.handover';
 
 interface ConversationEventBase {
   /** Stable id, deterministic per source range so renderers can dedupe. */
@@ -154,6 +157,12 @@ interface ConversationEventBase {
    * its body may be long. Tool bursts and parser warnings default to true.
    */
   collapsedByDefault?: boolean;
+  /**
+   * Participant the event is attributed to (0.8.0). Message rows show its
+   * avatar, name and role in the header and group consecutive messages of
+   * the same author; without it the header shows the actor as before.
+   */
+  author?: ChatParticipant | null;
 }
 
 export interface MessageEvent extends ConversationEventBase {
@@ -694,6 +703,21 @@ export interface QuestionOptionsEvent extends ConversationEventBase {
   answer?: QuestionAnswer | null;
 }
 
+/**
+ * One participant hands the conversation to another (0.8.0). Renders as a
+ * full-width divider `@from handed over to @to: reason`; the optional
+ * summary is collapsible under it.
+ */
+export interface ConversationHandoverEvent extends ConversationEventBase {
+  kind: 'conversation.handover';
+  from: ChatParticipant;
+  to: ChatParticipant;
+  /** Why the conversation moves on. Plain text. */
+  reason: string;
+  /** Optional markdown summary handed to the next participant. */
+  summary?: string;
+}
+
 /** Fewest options a {@link QuestionOptionsEvent} is meant to carry. */
 export const QUESTION_OPTIONS_MIN = 2;
 /** Most options a {@link QuestionOptionsEvent} renders; extra options are dropped. */
@@ -725,6 +749,7 @@ export type ConversationEvent =
   | MessageEvent
   | ApprovalRequestEvent
   | QuestionOptionsEvent
+  | ConversationHandoverEvent
   | ToolBurstEvent
   | WorkPhaseEvent
   | PlanUpdateEvent
@@ -770,6 +795,7 @@ export const CONVERSATION_EVENT_KINDS: readonly ConversationEventKind[] = [
   'feedback.queued',
   'approval.request',
   'question.options',
+  'conversation.handover',
   'artifact.image',
   'metric.token',
   'workbench.summary',
