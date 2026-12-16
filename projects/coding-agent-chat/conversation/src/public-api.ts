@@ -15,3 +15,4 @@ export * from './pixel-progress/pixel-progress.component';
 export * from './plan-checklist/plan-checklist.component';
 export * from './approval-block/approval-block.component';
 export * from './option-question/option-question.component';
+export * from './opinion-group/opinion-group.component';

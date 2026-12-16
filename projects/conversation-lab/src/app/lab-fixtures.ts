@@ -725,3 +725,93 @@ export const LAB_PARTICIPANT_EVENTS: readonly ConversationEvent[] = [
     rawRange: nextRange(),
   },
 ];
+
+const LAB_SECOND_OPINION: ChatParticipant = {
+  id: 'member-dee',
+  name: 'Dee Okafor',
+  handle: 'dee',
+  role: 'Second opinion',
+  kind: 'agent',
+};
+
+/** Two opinion groups (0.9.0): one that agrees, one in dissent with a decision. */
+export const LAB_OPINION_EVENTS: readonly ConversationEvent[] = [
+  {
+    id: 'opinion-user',
+    kind: 'message.user',
+    timestamp: at(60),
+    actor: 'You',
+    author: LAB_PERSON,
+    body: '@ada should the login fix ship today? Ask with second opinion.',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'opinion-agree',
+    kind: 'opinion.group',
+    timestamp: at(61),
+    question: 'Should the login fix ship today?',
+    opinions: [
+      {
+        author: LAB_PARTICIPANTS[0],
+        text: 'Yes. The fix is covered by the new **session expiry** test and the change is small.',
+        status: 'done',
+        blind: false,
+        verdict: { stance: 'yes', position: 'Ship today', optionId: 'today' },
+      },
+      {
+        author: LAB_SECOND_OPINION,
+        text: 'Yes, ship it. I checked the refresh path on its own; it fails closed.',
+        status: 'done',
+        blind: true,
+        verdict: { stance: 'yes', position: 'Ship today', optionId: 'today' },
+      },
+    ],
+    outcome: 'agree',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'opinion-dissent',
+    kind: 'opinion.group',
+    timestamp: at(62),
+    question: 'Does the token refresh need a retry budget before release?',
+    opinions: [
+      {
+        author: LAB_PARTICIPANTS[0],
+        text: 'No. A failed refresh signs the user out, which is safe.',
+        status: 'done',
+        blind: false,
+        verdict: { stance: 'no', position: 'Release without a budget' },
+      },
+      {
+        author: LAB_SECOND_OPINION,
+        text: 'Only with a budget: a flaky network signs every user out several times a day.',
+        status: 'done',
+        blind: true,
+        verdict: { stance: 'conditional', position: 'Release with three retries' },
+      },
+    ],
+    outcome: 'dissent',
+    decision: {
+      author: LAB_PARTICIPANTS[1],
+      text: 'Release with a budget of **three retries**; I add the card.',
+    },
+    rawRange: nextRange(),
+  },
+  {
+    id: 'opinion-pending',
+    kind: 'opinion.group',
+    timestamp: at(63),
+    question: 'Can the old session table be dropped?',
+    opinions: [
+      {
+        author: LAB_PARTICIPANTS[0],
+        text: 'Not yet: the export job still reads it',
+        status: 'running',
+        blind: false,
+      },
+      { author: LAB_SECOND_OPINION, text: '', status: 'running', blind: true },
+    ],
+    outcome: 'pending',
+    rawRange: nextRange(),
+  },
+];

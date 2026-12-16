@@ -1,0 +1,106 @@
+<section
+  class="opinion"
+  role="group"
+  data-testid="opinion-group"
+  [attr.aria-label]="'Opinions on: ' + event().question"
+  [attr.data-outcome]="outcome()"
+  [attr.data-layout]="layout()"
+  [attr.aria-busy]="running() ? 'true' : null"
+>
+  <header class="opinion__head">
+    <p class="opinion__question" data-testid="opinion-group-question">{{ event().question }}</p>
+    <span
+      class="opinion__badge"
+      data-testid="opinion-group-outcome"
+      role="status"
+      [attr.data-outcome]="outcome()"
+      [attr.aria-label]="'Outcome: ' + outcomeLabel()"
+      ><span class="opinion__badge-glyph" aria-hidden="true">{{ outcomeGlyph() }}</span
+      ><span class="opinion__badge-text">{{ outcomeLabel() }}</span></span
+    >
+  </header>
+
+  <div
+    class="opinion__columns"
+    data-testid="opinion-group-columns"
+    [class.opinion__columns--side-by-side]="layout() === 'side-by-side'"
+    [class.opinion__columns--stacked]="layout() === 'stacked'"
+  >
+    @for (opinion of event().opinions; track $index; let i = $index, count = $count) {
+      <article
+        class="opinion__column"
+        data-testid="opinion-column"
+        [attr.data-author-id]="opinion.author.id"
+        [attr.data-status]="opinion.status"
+        [attr.data-blind]="opinion.blind ? 'true' : 'false'"
+        [attr.aria-busy]="opinion.status === 'running' ? 'true' : null"
+        [attr.aria-label]="columnLabel(opinion, i, count)"
+      >
+        <header class="opinion__author" data-testid="opinion-author">
+          <cac-participant-avatar [participant]="opinion.author" [size]="20" />
+          <span class="opinion__name" data-testid="opinion-author-name">{{
+            opinion.author.name
+          }}</span>
+          @if (opinion.author.role) {
+            <span class="opinion__role" data-testid="opinion-author-role">{{
+              opinion.author.role
+            }}</span>
+          }
+          @if (opinion.status !== 'done') {
+            <span
+              class="opinion__status"
+              data-testid="opinion-status"
+              [attr.data-status]="opinion.status"
+              >{{ statusLabel(opinion) }}</span
+            >
+          }
+        </header>
+        @if (opinion.blind) {
+          <p class="opinion__blind" data-testid="opinion-blind">
+            <span aria-hidden="true">◐ </span>{{ blindLabel }}
+          </p>
+        }
+        @if (opinion.text) {
+          <cac-markdown
+            class="opinion__text"
+            [source]="opinion.text"
+            [dense]="true"
+            testId="opinion-text"
+          />
+        }
+        @if (verdictLine(opinion); as line) {
+          <p
+            class="opinion__verdict"
+            data-testid="opinion-verdict"
+            [attr.data-stance]="opinion.verdict?.stance ?? null"
+          >
+            {{ line }}
+          </p>
+        }
+      </article>
+    }
+  </div>
+
+  @if (decision(); as decision) {
+    <div
+      class="opinion__decision"
+      data-testid="opinion-decision"
+      [attr.data-author-id]="decision.author.id"
+    >
+      <header class="opinion__author" data-testid="opinion-decision-author">
+        <cac-participant-avatar [participant]="decision.author" [size]="20" />
+        <span class="opinion__name">{{ decision.author.name }}</span>
+        @if (decision.author.role) {
+          <span class="opinion__role">{{ decision.author.role }}</span>
+        }
+        <span class="opinion__decides" data-testid="opinion-decides">{{ decidesLabel }}</span>
+      </header>
+      <cac-markdown
+        class="opinion__text"
+        [source]="decision.text"
+        [dense]="true"
+        testId="opinion-decision-text"
+      />
+    </div>
+  }
+</section>

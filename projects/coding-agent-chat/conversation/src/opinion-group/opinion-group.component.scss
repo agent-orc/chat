@@ -1,0 +1,139 @@
+:host {
+  display: block;
+}
+
+.opinion {
+  --opinion-tone: var(--severity-pending, #b4a7f5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--studio-spacing-2, 8px);
+  padding: var(--studio-spacing-2, 8px) var(--studio-spacing-3, 12px);
+  border: 1px solid color-mix(in srgb, var(--opinion-tone) 40%, transparent);
+  border-left-width: 3px;
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--opinion-tone) 5%, transparent);
+  color: var(--studio-fg, #e2e8f0);
+  font: 13px/1.45 var(--font-ui, sans-serif);
+}
+.opinion[data-outcome='agree'] {
+  --opinion-tone: var(--studio-accent-success, #16a34a);
+}
+.opinion[data-outcome='dissent'] {
+  --opinion-tone: var(--studio-accent-warn, #cca700);
+}
+
+.opinion__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--studio-spacing-2, 8px);
+}
+.opinion__question {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--studio-fg-strong, #f8fafc);
+  overflow-wrap: anywhere;
+}
+/* The badge always carries its word; the tone only reinforces it. */
+.opinion__badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--opinion-tone) 55%, transparent);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--opinion-tone) 80%, currentColor);
+  background: color-mix(in srgb, var(--opinion-tone) 14%, transparent);
+}
+
+.opinion__columns {
+  display: grid;
+  gap: var(--studio-spacing-2, 8px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.opinion__columns--side-by-side {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+}
+
+.opinion__column,
+.opinion__decision {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  /* Streaming text grows downwards; keep the reader's anchor stable. */
+  overflow-anchor: auto;
+}
+.opinion__column[data-status='failed'] {
+  outline: 1px dashed color-mix(in srgb, var(--studio-accent-6, #ef4444) 60%, transparent);
+}
+.opinion__decision {
+  border-top: 2px solid color-mix(in srgb, var(--opinion-tone) 55%, transparent);
+}
+
+.opinion__author {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+}
+.opinion__name {
+  font-weight: 650;
+}
+.opinion__role {
+  font-size: 11px;
+  color: var(--studio-fg-muted, #64748b);
+}
+.opinion__status {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--studio-fg-dim, #94a3b8);
+}
+.opinion__status[data-status='running'] {
+  animation: opinion-pulse 1.4s ease-in-out infinite;
+}
+.opinion__status[data-status='failed'] {
+  color: var(--studio-accent-6, #ef4444);
+}
+.opinion__decides {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 650;
+  background: color-mix(in srgb, var(--opinion-tone) 16%, transparent);
+}
+
+.opinion__blind {
+  margin: 0;
+  font-size: 11px;
+  font-style: italic;
+  color: var(--studio-fg-dim, #94a3b8);
+}
+.opinion__verdict {
+  margin: 2px 0 0;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@keyframes opinion-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opinion__status[data-status='running'] {
+    animation: none;
+  }
+}

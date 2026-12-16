@@ -118,7 +118,9 @@ export type ConversationEventKind =
   | 'approval.request'
   | 'question.options'
   // Participants (0.8.0): one participant hands the conversation to another.
-  | 'conversation.handover';
+  | 'conversation.handover'
+  // Second opinion (0.9.0): two answers to one question, outcome and decision.
+  | 'opinion.group';
 
 interface ConversationEventBase {
   /** Stable id, deterministic per source range so renderers can dedupe. */
@@ -718,6 +720,60 @@ export interface ConversationHandoverEvent extends ConversationEventBase {
   summary?: string;
 }
 
+/** Live state of one answer in an {@link OpinionGroupEvent}. */
+export type OpinionStatus = 'running' | 'done' | 'failed';
+
+/** Stance of an opinion's verdict on the question. */
+export type OpinionStance = 'yes' | 'no' | 'conditional';
+
+/** The verdict line shown under an answer. */
+export interface OpinionVerdict {
+  /** The position in one short sentence. Plain text. */
+  position: string;
+  /** Option the verdict picks, when the question offered options. */
+  optionId?: string;
+  stance: OpinionStance;
+}
+
+/** One answer of an {@link OpinionGroupEvent}. */
+export interface ConversationOpinion {
+  author: ChatParticipant;
+  /** Markdown answer; grows while {@link status} is `running`. */
+  text: string;
+  status: OpinionStatus;
+  /** True when the author answered without seeing the first answer. */
+  blind: boolean;
+  verdict?: OpinionVerdict | null;
+}
+
+/** Whether the two verdicts agree. `pending` until both are in. */
+export type OpinionOutcome = 'pending' | 'agree' | 'dissent';
+
+/** The deciding member's answer, shown below the opinions. */
+export interface OpinionDecision {
+  author: ChatParticipant;
+  /** Markdown text of the decision. */
+  text: string;
+}
+
+/**
+ * Two answers to one question side by side (0.9.0): a first answer and a
+ * second opinion given blind, an outcome badge (`Agree`, `Dissent`,
+ * `Pending`) and an optional decision by a third participant. A streaming
+ * host re-emits the event with the same id and longer opinion texts; the
+ * renderer updates both columns in place. The host decides the outcome; the
+ * renderer does not compare verdicts.
+ */
+export interface OpinionGroupEvent extends ConversationEventBase {
+  kind: 'opinion.group';
+  /** The question both participants answered. Plain text. */
+  question: string;
+  /** The answers in order; the first answer comes first. */
+  opinions: readonly ConversationOpinion[];
+  outcome: OpinionOutcome;
+  decision?: OpinionDecision | null;
+}
+
 /** Fewest options a {@link QuestionOptionsEvent} is meant to carry. */
 export const QUESTION_OPTIONS_MIN = 2;
 /** Most options a {@link QuestionOptionsEvent} renders; extra options are dropped. */
@@ -750,6 +806,7 @@ export type ConversationEvent =
   | ApprovalRequestEvent
   | QuestionOptionsEvent
   | ConversationHandoverEvent
+  | OpinionGroupEvent
   | ToolBurstEvent
   | WorkPhaseEvent
   | PlanUpdateEvent
@@ -796,6 +853,7 @@ export const CONVERSATION_EVENT_KINDS: readonly ConversationEventKind[] = [
   'approval.request',
   'question.options',
   'conversation.handover',
+  'opinion.group',
   'artifact.image',
   'metric.token',
   'workbench.summary',

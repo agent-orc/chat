@@ -298,6 +298,50 @@ Override the eight colours with `--cac-participant-1` … `--cac-participant-8`.
 Which participant answers, who may be mentioned, and what a handover means
 stay with the host; the library only renders and reports the choices.
 
+## Second opinions
+
+An `opinion.group` event (0.9.0, `OpinionGroupEvent`) shows two answers to
+one question side by side, how they compare, and who decided:
+
+```ts
+{
+  kind: 'opinion.group',
+  question: string,
+  opinions: [{
+    author: ChatParticipant,
+    text: string,                               // markdown
+    status: 'running' | 'done' | 'failed',
+    blind: boolean,
+    verdict?: { position: string, optionId?: string, stance: 'yes' | 'no' | 'conditional' },
+  }],
+  outcome: 'pending' | 'agree' | 'dissent',
+  decision?: { author: ChatParticipant, text: string },
+}
+```
+
+- **Layout.** The answers sit side by side when the group is at least 720 px
+  wide (`OPINION_GROUP_SIDE_BY_SIDE_MIN_WIDTH`) and stack below that. The
+  group measures its own width, so a narrow chat pane stacks on a wide
+  screen; before the first measurement it stacks. Each column has the author
+  header of 0.8.0, `did not see the first answer` on a blind answer, and the
+  verdict line (`Verdict: No · Merge after the backup (option b)`) under the
+  answer.
+- **Outcome.** A badge reads `Agree`, `Dissent` or `Pending` in words; the
+  colour only reinforces it. The host decides the outcome; the renderer does
+  not compare verdicts. A `decision` renders below the answers with its
+  author and a `decides` label.
+- **Streaming.** Re-emit the event with the same id and longer texts while
+  the answers arrive (`status: 'running'`); both columns update in place.
+  Two pending `MessageEvent`s with different ids stream the same way: each
+  row updates where it is, so neither re-creates the other or moves the
+  reader.
+- The block is also exported as `<cac-opinion-group [event]>`; pure helpers
+  `opinionGroupLayout`, `opinionOutcomeLabel`, `opinionVerdictLine` and
+  friends live in `coding-agent-chat/core`.
+
+Who gives the second opinion, who decides a dispute, and how verdicts are
+compared stay with the host.
+
 ## Mermaid diagrams
 
 A ` ```mermaid ` fence in any `<cac-markdown>` body renders as a diagram.

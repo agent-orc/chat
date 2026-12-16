@@ -38,6 +38,7 @@ import {
   LAB_FOLLOW_UP_EVENTS,
   LAB_IMAGE_EVENTS,
   LAB_INTERACTIVE_EVENTS,
+  LAB_OPINION_EVENTS,
   LAB_PARTICIPANT_EVENTS,
   LAB_TURN_METADATA_MESSAGES,
   LAB_TURN_METADATA_EVENTS,
@@ -366,6 +367,14 @@ export const LAB_SCENARIOS: readonly LabScenario[] = [
       'The 0.8.0 participants: message headers with avatar, name and role, two messages of one author under one header, and a handover divider with a collapsible summary. In the composer, type @ to mention a member (Cy is paused and cannot be chosen) and use the recipient chip to switch between members and the Studio chat.',
     events: LAB_PARTICIPANT_EVENTS,
     participants: true,
+  },
+  {
+    id: 'second-opinion',
+    kind: 'events',
+    title: 'Second opinion',
+    description:
+      'The 0.9.0 opinion group: two answers to one question side by side (stacked below 720 px), the blind second opinion labelled, a verdict line under each answer, an Agree, Dissent or Pending badge, and the deciding member below a dissent.',
+    events: LAB_OPINION_EVENTS,
   },
   {
     id: 'follow-up-delivery',

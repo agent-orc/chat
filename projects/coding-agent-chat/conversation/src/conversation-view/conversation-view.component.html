@@ -656,6 +656,16 @@
             </li>
           }
 
+          @case ('opinionGroup') {
+            <li
+              class="conv__row conv__row--interactive conv__row--opinion"
+              data-testid="conversation-opinion-group"
+              [attr.data-outcome]="row.event.outcome"
+            >
+              <cac-opinion-group [event]="row.event" />
+            </li>
+          }
+
           @case ('captureFail') {
             <li
               class="conv__row conv__row--system conv__row--warn"

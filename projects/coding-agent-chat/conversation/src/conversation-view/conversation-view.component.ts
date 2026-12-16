@@ -25,6 +25,7 @@ import {
   OptionQuestionComponent,
   type OptionChosenEvent,
 } from '../option-question/option-question.component';
+import { OpinionGroupComponent } from '../opinion-group/opinion-group.component';
 import {
   ArrowKeyScrollDirective,
   isMessageCollapsible,
@@ -65,6 +66,7 @@ import type {
   FeedbackQueuedEvent,
   MessageEvent,
   MetricTokenEvent,
+  OpinionGroupEvent,
   OrchestratorDecisionEvent,
   PlanUpdateEvent,
   QuestionOptionsEvent,
@@ -191,6 +193,7 @@ type RenderRow =
   | { kind: 'approval'; id: string; event: ApprovalRequestEvent }
   | { kind: 'question'; id: string; event: QuestionOptionsEvent }
   | { kind: 'handover'; id: string; event: ConversationHandoverEvent }
+  | { kind: 'opinionGroup'; id: string; event: OpinionGroupEvent }
   | { kind: 'captureFail'; id: string; event: SystemCaptureFailEvent }
   | { kind: 'parserWarning'; id: string; event: SystemParserWarningEvent }
   | { kind: 'systemStatus'; id: string; event: SystemStatusEvent }
@@ -230,14 +233,15 @@ function isMessageKind(kind: ConversationEvent['kind']): kind is MessageEvent['k
 
 /**
  * Kinds a host may re-emit under the same id to update a row in place: live
- * steps, streaming replies, and interactive blocks re-emitted with their
- * recorded decision or answer.
+ * steps, streaming replies, opinion groups whose answers stream, and
+ * interactive blocks re-emitted with their recorded decision or answer.
  */
 function isLiveUpdatable(event: ConversationEvent): boolean {
   return (
     event.kind === 'toolBurst' ||
     event.kind === 'approval.request' ||
     event.kind === 'question.options' ||
+    event.kind === 'opinion.group' ||
     isMessageKind(event.kind)
   );
 }
@@ -309,6 +313,7 @@ function classifyMessageBody(body: string): ClassifiedBody {
     PlanChecklistComponent,
     ApprovalBlockComponent,
     OptionQuestionComponent,
+    OpinionGroupComponent,
     ModelLevelIndicatorComponent,
     ParticipantAvatarComponent,
     TurnMetadataLineComponent,
@@ -844,6 +849,9 @@ export class ConversationViewComponent {
           break;
         case 'conversation.handover':
           out.push({ kind: 'handover', id: e.id, event: e });
+          break;
+        case 'opinion.group':
+          out.push({ kind: 'opinionGroup', id: e.id, event: e });
           break;
         case 'system.captureFail':
           out.push({ kind: 'captureFail', id: e.id, event: e });

@@ -9,6 +9,33 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
+### Added
+
+- Event kind `opinion.group` (`OpinionGroupEvent`
+  `{ question, opinions, outcome, decision? }`), rendered by
+  `<cac-conversation-view>` and exported as `<cac-opinion-group>`. Each
+  opinion is `{ author, text, status, blind, verdict? }` with `status`
+  `running | done | failed` and `verdict` `{ position, optionId?, stance }`
+  (`yes | no | conditional`); `outcome` is `pending | agree | dissent`;
+  `decision` is `{ author, text }`.
+- Opinion layout: the answers sit side by side from 720 px of group width and
+  stack below it; each column has the 0.8.0 author header, a blind answer
+  reads `did not see the first answer`, and the verdict line shows under each
+  answer.
+- Outcome badge `Agree`, `Dissent` or `Pending` in words, not colour alone;
+  a decision renders below the answers with its author and a `decides`
+  label.
+- Parallel streaming: an opinion group re-emitted with the same id updates
+  both columns in place, and two pending messages stream independently
+  without re-creating each other's rows.
+- Pure helpers in `coding-agent-chat/core`: `opinionGroupLayout`,
+  `OPINION_GROUP_SIDE_BY_SIDE_MIN_WIDTH`, `opinionOutcomeLabel`,
+  `opinionStanceLabel`, `opinionStatusLabel`, `opinionVerdictLine`,
+  `opinionGroupRunning`.
+- Conversation Lab scenario `Second opinion`.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added
