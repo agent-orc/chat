@@ -44,7 +44,7 @@ describe('lab scenario catalog', () => {
       replayScenarios
         .filter((scenario) => scenario.id.startsWith('capture-'))
         .map((scenario) => `${scenario.frameSource?.cli}@${scenario.frameSource?.version}`),
-    ).toEqual(['codex@0.146.0', 'claude@2.1.220', 'gemini@0.49.0']);
+    ).toEqual(['codex@0.146.0', 'claude@2.1.220']);
   });
 
   it('gives every live scenario a non-empty preset prompt', () => {

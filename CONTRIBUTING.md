@@ -27,7 +27,7 @@ rendering parity suite is an explicit opt-in:
 | Command                        | Covers                                                                            |
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | `npm test`                     | pure kernel specs — wire contract, projection, markdown utils, attachment storage |
-| `npm run test:render-fixtures` | opt-in MachineBound Claude/Codex/Gemini capture classification snapshots          |
+| `npm run test:render-fixtures` | opt-in MachineBound Claude/Codex capture classification snapshots                  |
 | `npx ng test`                  | `*.component.spec.ts` through the `@angular/build:unit-test` builder              |
 
 Run the demo surfaces while working on rendering:

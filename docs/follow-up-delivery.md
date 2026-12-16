@@ -48,12 +48,12 @@ Queue action is hidden.
 As listed in the runner concept (`docs/interactive-sessions.md` in
 agent-orc/runner, cards CAR-29 to CAR-33):
 
-| CLI         | `steer` | `queue` |
-| ----------- | ------- | ------- |
-| Claude Code | yes     | yes     |
-| Codex       | yes     | yes     |
-| Antigravity | yes     | yes     |
-| Gemini CLI  | no      | yes     |
+| CLI / mode                        | `steer` | `queue` |
+| --------------------------------- | ------- | ------- |
+| Claude Code                       | yes     | yes     |
+| Codex                             | yes     | yes     |
+| Antigravity                       | yes     | yes     |
+| Antigravity print mode (`agy -p`) | no      | yes     |
 
 `interrupt` follows the host's Stop support for the session
 (`stoppable` when the host does not set it).

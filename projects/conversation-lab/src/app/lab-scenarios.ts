@@ -41,9 +41,10 @@ import {
   LAB_TURN_METADATA_MESSAGES,
   LAB_TURN_METADATA_EVENTS,
 } from './lab-fixtures';
+import type { WorkbenchCliType } from './workbench-live';
 
 export type LabScenarioKind = 'events' | 'replay' | 'live';
-export type LiveCliType = 'claude' | 'codex' | 'gemini';
+export type LiveCliType = WorkbenchCliType;
 
 interface LabScenarioBase {
   id: string;
@@ -252,13 +253,6 @@ const capturedClaudeProtocolLines = script([
   ['  | PASS fixture spec'],
   ['{"type":"system","subtype":"compact_boundary","compact_metadata":{}}'],
   ['Claude fixture complete; the tool result passed.'],
-]);
-
-const capturedGeminiProtocolLines = script([
-  ['* Run npm test (shell)'],
-  ['  | PASS fixture spec'],
-  ['{"type":"truncation","reason":"output_limit"}'],
-  ['Gemini fixture complete; normalized tool output passed.'],
 ]);
 
 /** ~120 lines: 10 work blocks for scroll, fold, and performance checks. */
@@ -485,19 +479,6 @@ export const LAB_SCENARIOS: readonly LabScenario[] = [
       'Versioned stream-json capture after runner normalization, including tool output and a raw compact-boundary truncation marker.',
     lines: capturedClaudeProtocolLines,
     frameSource: { cli: 'claude', version: '2.1.220', transport: 'stream-json' },
-  },
-  {
-    id: 'capture-gemini-0-49',
-    kind: 'replay',
-    title: 'Capture: Gemini 0.49.x frames',
-    description:
-      'Versioned runner-normalized Gemini capture with tool output, truncation evidence, and the visible assistant result.',
-    lines: capturedGeminiProtocolLines,
-    frameSource: {
-      cli: 'gemini',
-      version: '0.49.0',
-      transport: 'runner-normalized-stream-json',
-    },
   },
   {
     id: 'codex-work-phase',

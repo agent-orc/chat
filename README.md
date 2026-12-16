@@ -114,7 +114,10 @@ A scenario testbed for every transcript shape
   projection the live mode uses (happy path, failing test + retry,
   watchdog, needs-input, model switch, stderr crash, long run).
 - **Live** — preset prompts that drive a real coding-agent CLI through the
-  .NET workbench host in `workbench/` (port 5055).
+  .NET workbench host in `workbench/` (port 5055). `GET /api/health` lists the
+  same CLI identifiers accepted by `POST /api/sessions` as `cliType`:
+  `claude` (default), `codex`, and `antigravity`. Other identifiers receive
+  HTTP 400.
 - **Fixture** — hand-built `ConversationEvent`s for renderer-only rows.
 
 ```sh
@@ -125,7 +128,7 @@ npm run workbench    # .NET workbench host → http://localhost:5055
 
 CLI envelopes differ by product and version. The
 [CLI frame compatibility matrix](docs/cli-frame-compatibility.md) documents the
-captured Codex, Claude, and Gemini deviations, fixture regression tier,
+captured Codex and Claude deviations, fixture regression tier,
 typed unknown-frame signal, and the version-pinning contract for hosts.
 
 ## Website

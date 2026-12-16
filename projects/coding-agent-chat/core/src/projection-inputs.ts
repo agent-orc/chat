@@ -30,7 +30,7 @@ export interface CliOutputLine {
  * of reporting an unqualified parser failure.
  */
 export interface CliFrameSource {
-  /** CLI protocol family (`codex`, `claude`, `gemini`, or a host extension). */
+  /** CLI protocol family (`codex`, `claude`, or a host extension). */
   cli: string;
   /** Exact CLI version that emitted the frames. */
   version: string;

@@ -262,10 +262,9 @@ export function resolveRole(input: RoleAttributionInput): WorkforceRole {
     return ROLE_BY_ID.get('health-officer')!;
   }
 
-  // CLI-typed agents (claude / codex / copilot / gemini) and the bare
-  // `agent` author land on the Task Executor by default. This matches
-  // the workforce doc's "sequential rotation, executor is the dominant
-  // role" framing.
+  // Provider-tagged agents (including Google models, for example through
+  // Antigravity) and the bare `agent` author land on the Task Executor by default,
+  // in line with the workforce doc's sequential rotation.
   if (
     author === 'agent' ||
     author === 'claude' ||

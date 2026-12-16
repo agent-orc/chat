@@ -497,7 +497,7 @@ The reproducible measurements and rationale for these defaults live in
 
 ## CLI frame compatibility
 
-Codex, Claude, and Gemini do not share a stable wire protocol. See the
+Codex and Claude have different wire protocols. See the
 [CLI frame compatibility matrix](../../docs/cli-frame-compatibility.md) for the
 per-version deviations, typed `system.unknownFrame` host contract, versioned
 fixture corpus, and CLI/library pinning rules.

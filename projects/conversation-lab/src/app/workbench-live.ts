@@ -25,10 +25,10 @@ import {
   type TaskInfoLite,
 } from 'coding-agent-chat/core';
 
-export type WorkbenchCliType = 'claude' | 'codex' | 'gemini';
 export type WorkbenchConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error';
 
-export const WORKBENCH_CLI_TYPES: readonly WorkbenchCliType[] = ['claude', 'codex', 'gemini'];
+export const WORKBENCH_CLI_TYPES = ['claude', 'codex', 'antigravity'] as const;
+export type WorkbenchCliType = (typeof WORKBENCH_CLI_TYPES)[number];
 export const DEFAULT_WORKBENCH_URL = 'http://localhost:5055';
 
 @Injectable({ providedIn: 'root' })

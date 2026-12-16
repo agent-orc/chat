@@ -11,10 +11,6 @@ while assistant payload text and transport field names stay unchanged.
 - `codex/0.146.x/work-phase.stream.json` retains the versioned Codex
   `file_change` and `todo_list` item lifecycles from the CAC-25 operator case.
   It is a projection fixture rather than a second content-matrix capture.
-- `gemini/0.49.x/content-matrix.stream.json` uses the runner-normalized message frame retained
-  by the parity archive. The local capture runner had no non-interactive Gemini
-  credentials, so the checked-in archival capture is used rather than
-  refreshing it.
 
 Every `content-matrix` capture contains the same matrix: C# source, git diff, a
 complete HTML file, conversational Markdown, an image reference, nested JSON, raw logs, a

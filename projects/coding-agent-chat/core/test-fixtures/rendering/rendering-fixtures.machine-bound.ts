@@ -8,7 +8,7 @@ import type { MessageContentPayload } from '../../src/message-content';
 import { projectConversation } from '../../src/conversation-projection';
 import type { CliOutputLine } from '../../src/projection-inputs';
 
-type FixtureCli = 'claude' | 'codex' | 'gemini';
+type FixtureCli = 'claude' | 'codex';
 type ContentCase =
   | 'source'
   | 'diff'
@@ -71,7 +71,7 @@ const contentCaptures = captures.filter((capture) => capture.fixtureKind !== 'wo
 
 describe('rendering stream fixtures [MachineBound]', () => {
   it('has a sanitized recorded envelope for every supported CLI', () => {
-    expect(contentCaptures.map((capture) => capture.cli)).toEqual(['claude', 'codex', 'gemini']);
+    expect(contentCaptures.map((capture) => capture.cli)).toEqual(['claude', 'codex']);
     for (const capture of captures) {
       expect(capture.schemaVersion).toBe(1);
       expect(capture.cliVersion).toBeTruthy();
@@ -203,7 +203,7 @@ function projectionLine(
       }),
     };
   }
-  // Claude and Gemini streams are normalized to visible assistant text by
+  // Claude streams are normalized to visible assistant text by
   // coding-agent-runner before they enter the library.
   return { timestamp, stream: 'stdout', text };
 }
@@ -223,20 +223,13 @@ function extractContentMatrix(capture: StreamCapture): Record<ContentCase, strin
         }
       }
     }
-  } else if (capture.cli === 'codex') {
+  } else {
     const completed = capture.frames.find(
       (frame) => isRecord(frame) && frame['type'] === 'item.completed',
     );
     if (isRecord(completed) && isRecord(completed['item'])) {
       const text = completed['item']['text'];
       if (typeof text === 'string') matrixText = text;
-    }
-  } else {
-    const message = capture.frames.find(
-      (frame) => isRecord(frame) && frame['type'] === 'message' && frame['role'] === 'assistant',
-    );
-    if (isRecord(message) && typeof message['content'] === 'string') {
-      matrixText = message['content'];
     }
   }
 

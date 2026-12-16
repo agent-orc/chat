@@ -316,8 +316,8 @@ function projectGroup(
         },
       ];
     }
-    if (frame?.known && frame.cli !== 'codex') {
-      return projectKnownNonCodexFrame(frame, line.text, baseId, ts, runId, range);
+    if (frame?.known && frame.cli === 'claude') {
+      return projectKnownClaudeFrame(frame, line.text, baseId, ts, runId, range);
     }
     if (frame && !frame.known) {
       const message = `Unknown frame (kind ${frame.kind}, cli ${frame.cli} v${frame.cliVersion})`;
@@ -710,7 +710,7 @@ function projectGroup(
   ];
 }
 
-function projectKnownNonCodexFrame(
+function projectKnownClaudeFrame(
   frame: CliFrameInspection,
   raw: string,
   baseId: string,
@@ -718,18 +718,18 @@ function projectKnownNonCodexFrame(
   runId: number | undefined,
   rawRange: RawLineRange,
 ): ConversationEvent[] {
-  const message = extractKnownFrameMessage(frame.cli, raw);
-  if (message) {
+  const body = extractClaudeAssistantText(raw);
+  if (body) {
     return [
       {
         id: `${baseId}:protocol-message`,
-        kind: message.role === 'user' ? 'message.user' : 'message.taskAgent',
+        kind: 'message.taskAgent',
         timestamp,
         runId,
         rawRange,
-        actor: message.role === 'user' ? 'You' : 'Agent',
-        body: message.body,
-        content: classifyMessageContent(message.body),
+        actor: 'Agent',
+        body,
+        content: classifyMessageContent(body),
       },
     ];
   }
@@ -753,10 +753,7 @@ function projectKnownNonCodexFrame(
   ];
 }
 
-function extractKnownFrameMessage(
-  cli: string,
-  raw: string,
-): { role: 'user' | 'assistant'; body: string } | null {
+function extractClaudeAssistantText(raw: string): string | null {
   let frame: Record<string, unknown>;
   try {
     frame = JSON.parse(raw) as Record<string, unknown>;
@@ -764,33 +761,18 @@ function extractKnownFrameMessage(
     return null;
   }
 
-  if (cli === 'claude' && frame['type'] === 'assistant') {
-    const message = frame['message'] as Record<string, unknown> | undefined;
-    const content = message?.['content'];
-    if (!Array.isArray(content)) return null;
-    const body = content
-      .filter(
-        (block): block is Record<string, unknown> => typeof block === 'object' && block !== null,
-      )
-      .filter((block) => block['type'] === 'text' && typeof block['text'] === 'string')
-      .map((block) => block['text'] as string)
-      .join('\n')
-      .trim();
-    return body ? { role: 'assistant', body } : null;
-  }
-
-  if (cli === 'gemini' && frame['type'] === 'message') {
-    const role = frame['role'];
-    const content = frame['content'];
-    if (
-      (role === 'assistant' || role === 'user') &&
-      typeof content === 'string' &&
-      content.trim()
-    ) {
-      return { role, body: content.trim() };
-    }
-  }
-  return null;
+  if (frame['type'] !== 'assistant') return null;
+  const message = frame['message'] as Record<string, unknown> | undefined;
+  const content = message?.['content'];
+  if (!Array.isArray(content)) return null;
+  return content
+    .filter(
+      (block): block is Record<string, unknown> => typeof block === 'object' && block !== null,
+    )
+    .filter((block) => block['type'] === 'text' && typeof block['text'] === 'string')
+    .map((block) => block['text'] as string)
+    .join('\n')
+    .trim();
 }
 
 // ──────────────────────────────────────────────────────────────────────────

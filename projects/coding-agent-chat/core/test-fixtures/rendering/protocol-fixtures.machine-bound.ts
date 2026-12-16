@@ -42,7 +42,6 @@ describe('versioned CLI protocol fixtures [MachineBound]', () => {
     expect(captures.map((capture) => `${capture.cli}/${capture.versionFamily}`)).toEqual([
       'claude/2.1.x',
       'codex/0.146.x',
-      'gemini/0.49.x',
     ]);
     const families = new Set(
       captures.flatMap((capture) => capture.frames.map((frame) => inspect(capture, frame).family)),

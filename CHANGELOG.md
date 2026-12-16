@@ -38,6 +38,11 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
   instead of moving focus, and the key hint line is shown. Hosts that set no
   new input otherwise behave as in 0.6.0.
 
+### Removed
+
+- Gemini CLI frame inspection, projection, and fixtures. Raw frames with
+  `cli: 'gemini'` are no longer classified as known frames.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

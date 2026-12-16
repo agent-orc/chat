@@ -91,7 +91,12 @@ describe('ModelSelectorComponent', () => {
     const fixture = await createSelector({
       cliOptions: [
         ...CLIS,
-        { id: 'gemini', label: 'Gemini', icon: '✦', disabledReason: 'Not allowed in this project' },
+        {
+          id: 'antigravity',
+          label: 'Antigravity',
+          icon: '✦',
+          disabledReason: 'Not allowed in this project',
+        },
       ] satisfies ChatCliOption[],
     });
     const requested = vi.fn();
@@ -100,25 +105,27 @@ describe('ModelSelectorComponent', () => {
     requested.mockClear();
 
     const root = fixture.nativeElement as HTMLElement;
-    const gemini = root.querySelector<HTMLButtonElement>(
-      '[data-testid="cac-model-selector-picker-cli-gemini"]',
+    const antigravity = root.querySelector<HTMLButtonElement>(
+      '[data-testid="cac-model-selector-picker-cli-antigravity"]',
     )!;
-    expect(gemini.disabled).toBe(true);
-    const reason = root.querySelector('[data-testid="cac-model-selector-picker-cli-gemini-reason"]')!;
+    expect(antigravity.disabled).toBe(true);
+    const reason = root.querySelector(
+      '[data-testid="cac-model-selector-picker-cli-antigravity-reason"]',
+    )!;
     expect(reason.textContent?.trim()).toBe('Not allowed in this project');
-    expect(gemini.getAttribute('aria-describedby')).toBe(reason.id);
+    expect(antigravity.getAttribute('aria-describedby')).toBe(reason.id);
     expect(
       root
         .querySelector('[data-testid="cac-model-selector-picker-cli-codex"]')!
         .hasAttribute('disabled'),
     ).toBe(false);
     expect(root.querySelector('.model-picker__pills--cli')).not.toBeNull();
-    expect(fixture.componentInstance.cliDisabledReason('gemini')).toBe(
+    expect(fixture.componentInstance.cliDisabledReason('antigravity')).toBe(
       'Not allowed in this project',
     );
     expect(fixture.componentInstance.cliDisabledReason('codex')).toBeNull();
 
-    fixture.componentInstance.onCliPillClick('gemini');
+    fixture.componentInstance.onCliPillClick('antigravity');
     expect(fixture.componentInstance.draftCliType()).toBe('claude');
     expect(requested).not.toHaveBeenCalled();
 

@@ -1,7 +1,7 @@
 // Conversation Lab workbench host.
 //
 // A tiny .NET Minimal API that lets the Angular Conversation Lab talk to a REAL
-// coding-agent CLI (Claude Code / Codex / Gemini) through the published
+// coding-agent CLI (Claude Code, Codex, or Antigravity) through the published
 // CodingAgentRunner NuGet package. It exposes chat-shaped session endpoints and
 // streams every produced line as a Server-Sent Event whose JSON shape matches
 // `CliOutputLine` from 'coding-agent-chat/core' ({timestamp, stream, text}).
@@ -80,7 +80,6 @@ app.MapPost("/api/sessions", async (StartSessionRequest request, WorkbenchSessio
         return Results.BadRequest(new { error = "prompt is required" });
 
     var workdir = string.IsNullOrWhiteSpace(request.Workdir) ? defaultWorkdir : Path.GetFullPath(request.Workdir);
-    Directory.CreateDirectory(workdir);
 
     var (session, error) = s.CreateSession(request.CliType ?? CliTypes.Claude, workdir);
     if (session is null)
@@ -191,19 +190,22 @@ sealed record PostMessageRequest(string? Text, string? PermissionMode);
 sealed record OutputLineDto(DateTime Timestamp, string Stream, string Text);
 
 /// <summary>
-/// Owns the one <see cref="CliRunner"/> instance and every live workbench
-/// session. Driver events are multiplexed (one subscription per driver) and
+/// Owns the supported drivers and every live workbench session.
+/// Driver events are multiplexed (one subscription per driver) and
 /// routed to sessions by the consumer-assigned run id.
 /// </summary>
 sealed class WorkbenchSessionStore
 {
-    private readonly CliRunner _runner = new(new CliOptions());
+    private readonly Dictionary<string, ICliDriver> _drivers;
     private readonly ConcurrentDictionary<string, WorkbenchSession> _sessions = new();
     private readonly ConcurrentDictionary<string, WorkbenchSession> _sessionsByRunId = new();
 
     public WorkbenchSessionStore()
     {
-        foreach (var driver in _runner.Drivers)
+        var runner = new CliRunner(new CliOptions());
+        ICliDriver[] drivers = [runner.Claude, runner.Codex, runner.Antigravity];
+        _drivers = drivers.ToDictionary(driver => driver.CliType, StringComparer.OrdinalIgnoreCase);
+        foreach (var driver in drivers)
         {
             driver.OnRunEvent += (runId, evt) =>
             {
@@ -221,12 +223,13 @@ sealed class WorkbenchSessionStore
         }
     }
 
-    public IReadOnlyCollection<string> SupportedCliTypes => _runner.SupportedCliTypes;
+    public IReadOnlyCollection<string> SupportedCliTypes => _drivers.Keys;
 
     public (WorkbenchSession? Session, string? Error) CreateSession(string cliType, string workdir)
     {
-        if (!_runner.TryGet(cliType, out var driver))
-            return (null, $"unknown cliType '{cliType}'. Known: {string.Join(", ", _runner.SupportedCliTypes)}");
+        if (!_drivers.TryGetValue(cliType, out var driver))
+            return (null, $"unknown cliType '{cliType}'. Known: {string.Join(", ", SupportedCliTypes)}");
+        Directory.CreateDirectory(workdir);
         var session = new WorkbenchSession(Guid.NewGuid().ToString("n")[..12], driver, workdir, RegisterRunId);
         _sessions[session.Id] = session;
         return (session, null);

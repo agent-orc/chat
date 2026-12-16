@@ -46,17 +46,6 @@ const CLAUDE_CONTENT_FAMILIES: Readonly<Record<string, CliFrameFamily>> = {
   tool_result: 'tool-call',
 };
 
-const GEMINI_FRAME_FAMILIES: Readonly<Record<string, CliFrameFamily>> = {
-  init: 'lifecycle',
-  message: 'message',
-  tool_call: 'tool-call',
-  tool_use: 'tool-call',
-  tool_result: 'tool-call',
-  result: 'lifecycle',
-  error: 'structured-runtime',
-  truncation: 'truncation',
-};
-
 /**
  * Inspect one raw JSON frame against the captured CLI protocol families.
  * Returns `null` for ordinary text and JSON documents that are not transport
@@ -76,7 +65,6 @@ export function inspectCliFrame(
 
   if (cli === 'codex') return inspectCodexFrame(frame, cliVersion);
   if (cli === 'claude') return inspectClaudeFrame(frame, cliVersion);
-  if (cli === 'gemini') return inspectGeminiFrame(frame, cliVersion);
 
   const type = stringValue(frame['type']);
   if (!type || !source) return null;
@@ -142,21 +130,6 @@ function inspectClaudeFrame(frame: JsonRecord, cliVersion: string): CliFrameInsp
   return unknown(type, 'claude', cliVersion);
 }
 
-function inspectGeminiFrame(frame: JsonRecord, cliVersion: string): CliFrameInspection | null {
-  const type = stringValue(frame['type']);
-  if (!type) return null;
-  const family = GEMINI_FRAME_FAMILIES[type];
-  if (!family) return unknown(type, 'gemini', cliVersion);
-  if (type === 'message') {
-    const role = stringValue(frame['role']);
-    if (role !== 'assistant' && role !== 'user') {
-      return unknown(`${type}/${role ?? '<missing-role>'}`, 'gemini', cliVersion);
-    }
-    return known(`${type}/${role}`, family, 'gemini', cliVersion);
-  }
-  return known(type, family, 'gemini', cliVersion);
-}
-
 function known(
   kind: string,
   family: CliFrameFamily,
@@ -205,7 +178,6 @@ function normalizeCli(value: string | undefined): string | null {
   if (!normalized) return null;
   if (normalized.includes('codex')) return 'codex';
   if (normalized.includes('claude')) return 'claude';
-  if (normalized.includes('gemini')) return 'gemini';
   return normalized;
 }
 
