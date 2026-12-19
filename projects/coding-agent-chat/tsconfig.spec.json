@@ -4,7 +4,23 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "outDir": "../../out-tsc/spec",
-    "types": ["node", "vitest/globals"]
+    "types": ["node", "vitest/globals"],
+    /*
+     * Specs resolve the library's own entry points from source, not from
+     * dist/. The root tsconfig maps them to dist/ for the lab and the website;
+     * here that would test each component against whatever library build
+     * happens to be in dist/ (stale or missing), not the code under review.
+     */
+    "paths": {
+      "coding-agent-chat": ["./src/public-api.ts"],
+      "coding-agent-chat/core": ["./core/src/public-api.ts"],
+      "coding-agent-chat/node": ["./node/src/public-api.ts"],
+      "coding-agent-chat/markdown": ["./markdown/src/public-api.ts"],
+      "coding-agent-chat/shared": ["./shared/src/public-api.ts"],
+      "coding-agent-chat/conversation": ["./conversation/src/public-api.ts"],
+      "coding-agent-chat/composer": ["./composer/src/public-api.ts"],
+      "coding-agent-chat/history": ["./history/src/public-api.ts"]
+    }
   },
   "include": ["**/*.d.ts", "**/*.spec.ts"]
 }
