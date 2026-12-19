@@ -131,11 +131,17 @@ Hosts that already hold flat per-turn facts can set `metadata` (a
 `TurnMetadataBinding`) and `metadataCapabilities` on the same message instead
 of `turnMetadata`. The binding carries `model`, `effort`, `providerThreadId`,
 `host`, `inputTokens`, `cachedInputTokens`, `outputTokens`, `reasoningTokens`,
-`cost`, `currency`, `priceCatalogueVersion`, `queueDurationMs`, and
-`runDurationMs`. Its capabilities are per turn booleans (`tokens`, `cost`,
-`reasoningTokens`, `queueDuration`, `runDuration`, `providerThreadId`), so no
+`cost`, `currency`, `priceCatalogueVersion`, `queueDurationMs`,
+`runDurationMs`, `firstOutputMs`, and `firstTextMs`. Its capabilities are per
+turn booleans (`tokens`, `cost`, `reasoningTokens`, `queueDuration`,
+`runDuration`, `providerThreadId`, and the optional `firstOutput`), so no
 provider configuration is needed; when omitted they are derived from the facts
-present. Model, effort, and host show whenever present. `turnMetadata` wins
+present. `firstOutputMs` and `firstTextMs` are milliseconds after the start of
+the run; with `firstOutput: true` the line shows `First text 1.6 s` (or
+`First output` when the turn produced no text) and the tooltip carries both
+values. A capability object without `firstOutput` keeps the field hidden. The
+nested `TurnMetadata` carries the same facts as `durations.firstOutputMs` and
+`durations.firstTextMs`, each a `TurnMetadataField`. Model, effort, and host show whenever present. `turnMetadata` wins
 when both are set, and `enabled` / `fields` from the provider and
 `[metadataEnabled]` still apply. `turnMetadataFromBinding()` converts a binding
 for hosts that render their own line.

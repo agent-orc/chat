@@ -21,6 +21,10 @@ export interface TurnMetadata {
     totalMs?: number;
     /** Measured time the turn waited in a queue before it started, in milliseconds. */
     queueMs?: number;
+    /** Time from the start of the run to its first output of any kind, in milliseconds. */
+    firstOutputMs?: number;
+    /** Time from the start of the run to its first visible answer text, in milliseconds. */
+    firstTextMs?: number;
   };
   sessionId?: string;
   threadId?: string;
@@ -46,6 +50,8 @@ export type TurnMetadataField =
   | 'durations.finishedAt'
   | 'durations.totalMs'
   | 'durations.queueMs'
+  | 'durations.firstOutputMs'
+  | 'durations.firstTextMs'
   | 'sessionId'
   | 'threadId'
   | 'host'
@@ -111,6 +117,8 @@ export function visibleTurnMetadata(
     finishedAt: text('durations.finishedAt', metadata.durations?.finishedAt),
     totalMs: numeric('durations.totalMs', metadata.durations?.totalMs),
     queueMs: numeric('durations.queueMs', metadata.durations?.queueMs),
+    firstOutputMs: numeric('durations.firstOutputMs', metadata.durations?.firstOutputMs),
+    firstTextMs: numeric('durations.firstTextMs', metadata.durations?.firstTextMs),
   };
   const result: TurnMetadata = {
     provider: text('provider', metadata.provider),
@@ -140,6 +148,26 @@ function durationMs(durations: TurnMetadata['durations']): number | undefined {
   if (!durations?.startedAt || !durations.finishedAt) return undefined;
   const elapsed = Date.parse(durations.finishedAt) - Date.parse(durations.startedAt);
   return Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : undefined;
+}
+
+/**
+ * "First text 1.6 s" with both first-output facts in the tooltip. Falls back
+ * to "First output" when the run reported output but no text yet.
+ */
+function firstOutputChip(durations: TurnMetadata['durations']): TurnMetadataChip | null {
+  const text = durations?.firstTextMs;
+  const output = durations?.firstOutputMs;
+  if (text === undefined && output === undefined) return null;
+  const details = [
+    text !== undefined ? `first text after ${text} milliseconds` : null,
+    output !== undefined ? `first output after ${output} milliseconds` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const title = `${details.charAt(0).toUpperCase()}${details.slice(1)}, measured from the start of the run`;
+  return text !== undefined
+    ? { label: 'First text', value: formatMs(text), title }
+    : { label: 'First output', value: formatMs(output!), title };
 }
 
 export function turnMetadataChips(
@@ -197,6 +225,8 @@ export function turnMetadataChips(
       value: formatMs(ms),
       title: `Duration ${ms} milliseconds`,
     });
+  const firstOutput = firstOutputChip(m.durations);
+  if (firstOutput) chips.push(firstOutput);
   const queueMs = m.durations?.queueMs;
   if (queueMs !== undefined)
     chips.push({
@@ -326,6 +356,10 @@ export interface TurnMetadataBinding {
   queueDurationMs?: number;
   /** Time between start and finish of the run, in milliseconds. */
   runDurationMs?: number;
+  /** Time from the start of the run to its first output of any kind, in milliseconds. */
+  firstOutputMs?: number;
+  /** Time from the start of the run to its first visible answer text, in milliseconds. */
+  firstTextMs?: number;
 }
 
 /**
@@ -339,6 +373,13 @@ export interface TurnMetadataBindingCapabilities {
   queueDuration: boolean;
   runDuration: boolean;
   providerThreadId: boolean;
+  /**
+   * The host records when the first output and the first text of the run
+   * appeared ({@link TurnMetadataBinding.firstOutputMs} and
+   * {@link TurnMetadataBinding.firstTextMs}). Optional so existing capability
+   * objects keep compiling; absent means off.
+   */
+  firstOutput?: boolean;
 }
 
 /** Map a flat binding onto the nested metadata and the field capabilities it implies. */
@@ -353,6 +394,7 @@ export function turnMetadataFromBinding(
     queueDuration: binding.queueDurationMs !== undefined,
     runDuration: binding.runDurationMs !== undefined,
     providerThreadId: !!binding.providerThreadId,
+    firstOutput: binding.firstOutputMs !== undefined || binding.firstTextMs !== undefined,
   };
   const fields: TurnMetadataField[] = ['model', 'thinkingLevel', 'host'];
   if (can.tokens) fields.push('tokens.input', 'tokens.cachedInput', 'tokens.output');
@@ -361,6 +403,7 @@ export function turnMetadataFromBinding(
   if (can.queueDuration) fields.push('durations.queueMs');
   if (can.runDuration) fields.push('durations.totalMs');
   if (can.providerThreadId) fields.push('threadId');
+  if (can.firstOutput) fields.push('durations.firstOutputMs', 'durations.firstTextMs');
   const hasTokens =
     binding.inputTokens !== undefined ||
     binding.cachedInputTokens !== undefined ||
@@ -370,7 +413,11 @@ export function turnMetadataFromBinding(
     binding.cost !== undefined ||
     binding.currency !== undefined ||
     binding.priceCatalogueVersion !== undefined;
-  const hasDurations = binding.queueDurationMs !== undefined || binding.runDurationMs !== undefined;
+  const hasDurations =
+    binding.queueDurationMs !== undefined ||
+    binding.runDurationMs !== undefined ||
+    binding.firstOutputMs !== undefined ||
+    binding.firstTextMs !== undefined;
   const metadata: TurnMetadata = {
     model: binding.model,
     thinkingLevel: binding.effort,
@@ -392,7 +439,12 @@ export function turnMetadataFromBinding(
         }
       : undefined,
     durations: hasDurations
-      ? { queueMs: binding.queueDurationMs, totalMs: binding.runDurationMs }
+      ? {
+          queueMs: binding.queueDurationMs,
+          totalMs: binding.runDurationMs,
+          ...(binding.firstOutputMs !== undefined ? { firstOutputMs: binding.firstOutputMs } : {}),
+          ...(binding.firstTextMs !== undefined ? { firstTextMs: binding.firstTextMs } : {}),
+        }
       : undefined,
   };
   return { metadata, capabilities: { fields } };

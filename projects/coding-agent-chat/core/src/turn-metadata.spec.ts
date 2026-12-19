@@ -173,6 +173,73 @@ describe('turn metadata binding', () => {
     ]);
   });
 
+  describe('first output and first text', () => {
+    const timed = { ...binding, firstOutputMs: 850, firstTextMs: 1_640 };
+    const firstChip = (source: Parameters<typeof turnMetadataSourceChips>[0]) =>
+      turnMetadataSourceChips(source, {}).find((chip) => chip.label.startsWith('First'));
+
+    it('shows first text in seconds with one decimal and both values in the tooltip', () => {
+      const chip = firstChip({
+        metadata: timed,
+        metadataCapabilities: { ...all, firstOutput: true },
+      });
+      expect(chip).toEqual({
+        label: 'First text',
+        value: '1.6 s',
+        title:
+          'First text after 1640 milliseconds, first output after 850 milliseconds, measured from the start of the run',
+      });
+      const labels = turnMetadataSourceChips(
+        { metadata: timed, metadataCapabilities: { ...all, firstOutput: true } },
+        {},
+      ).map((c) => c.label);
+      expect(labels.indexOf('First text')).toBe(labels.indexOf('Duration') + 1);
+    });
+
+    it('formats sub-second first text in milliseconds like the other durations', () => {
+      expect(firstChip({ metadata: { firstTextMs: 420 } })?.value).toBe('420 ms');
+    });
+
+    it('hides the field when the capability is off or absent', () => {
+      expect(firstChip({ metadata: timed, metadataCapabilities: all })).toBeUndefined();
+      expect(
+        firstChip({ metadata: timed, metadataCapabilities: { ...all, firstOutput: false } }),
+      ).toBeUndefined();
+    });
+
+    it('hides the field when the value is missing', () => {
+      expect(
+        firstChip({ metadata: binding, metadataCapabilities: { ...all, firstOutput: true } }),
+      ).toBeUndefined();
+      expect(firstChip({ metadata: binding })).toBeUndefined();
+    });
+
+    it('falls back to first output when the run reported no text', () => {
+      expect(firstChip({ metadata: { firstOutputMs: 2_250 } })).toEqual({
+        label: 'First output',
+        value: '2.3 s',
+        title: 'First output after 2250 milliseconds, measured from the start of the run',
+      });
+    });
+
+    it('honours the host opt-out and field allow-list', () => {
+      expect(turnMetadataSourceChips({ metadata: timed }, { enabled: false })).toEqual([]);
+      const allowList = { fields: ['model', 'durations.firstOutputMs'] as const };
+      const chip = turnMetadataSourceChips({ metadata: timed }, allowList).find((c) =>
+        c.label.startsWith('First'),
+      );
+      expect(chip?.label).toBe('First output');
+    });
+
+    it('maps the binding onto nested durations', () => {
+      expect(turnMetadataFromBinding({ firstTextMs: 1_640 }).metadata.durations).toEqual({
+        queueMs: undefined,
+        totalMs: undefined,
+        firstTextMs: 1_640,
+      });
+    });
+  });
+
   it('prefers nested turnMetadata and summarises mixed sources per turn', () => {
     expect(resolveTurnMetadata({}, {})).toBeNull();
     const nested = { mode: 'm', model: 'nested' };

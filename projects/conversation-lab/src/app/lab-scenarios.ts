@@ -35,6 +35,7 @@ import {
 
 import {
   LAB_CONVERSATION_EVENTS,
+  LAB_FIRST_TEXT_EVENTS,
   LAB_FOLLOW_UP_EVENTS,
   LAB_IMAGE_EVENTS,
   LAB_INTERACTIVE_EVENTS,
@@ -342,6 +343,14 @@ export const LAB_SCENARIOS: readonly LabScenario[] = [
       'Complete short and long chat turns with immutable CLI, model, token, time, and run provenance. Details opens the quiet metadata view with copy actions.',
     events: LAB_TURN_METADATA_EVENTS,
     messages: LAB_TURN_METADATA_MESSAGES,
+  },
+  {
+    id: 'first-text',
+    kind: 'events',
+    title: 'First text per turn',
+    description:
+      'How fast a turn felt: the metadata line shows "First text 1.6 s" next to model, tokens and duration, and its tooltip carries both first output and first text. A tool-only turn shows First output; a host without the firstOutput capability shows neither.',
+    events: LAB_FIRST_TEXT_EVENTS,
   },
   {
     id: 'images',

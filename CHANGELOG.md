@@ -9,6 +9,19 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
 
 ## [Unreleased]
 
+### Added
+
+- First output and first text per turn: `TurnMetadataBinding` gains
+  `firstOutputMs` and `firstTextMs` (milliseconds after the start of the run),
+  `TurnMetadataBindingCapabilities` the optional flag `firstOutput`, and the
+  nested `TurnMetadata.durations` the same two facts as the fields
+  `durations.firstOutputMs` and `durations.firstTextMs`.
+- The turn metadata line shows `First text 1.6 s` after the duration when the
+  capability is on and the value exists (`First output` when the turn produced
+  no text); the tooltip carries both values. Capability objects without
+  `firstOutput` keep it hidden, and `enabled` / `fields` still opt out.
+- Conversation Lab scenario `First text per turn`.
+
 ## [0.9.0] - 2026-12-19
 
 ### Added

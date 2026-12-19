@@ -1146,6 +1146,39 @@ describe('ConversationViewComponent live steps and streaming', () => {
       host(fixture).querySelector('[data-testid="conversation-metadata-summary"]')?.textContent,
     ).toContain('1 turn');
   });
+
+  it('shows first text from the flat binding only with the firstOutput capability', async () => {
+    const caps = {
+      tokens: false,
+      cost: false,
+      reasoningTokens: false,
+      queueDuration: false,
+      runDuration: true,
+      providerThreadId: false,
+    };
+    const metadata = {
+      model: 'gpt-example',
+      runDurationMs: 9_800,
+      firstOutputMs: 900,
+      firstTextMs: 1_640,
+    };
+    const fixture = await render([
+      user('u1'),
+      msg('message.orchestrator', 'On', {
+        metadata,
+        metadataCapabilities: { ...caps, firstOutput: true },
+      }),
+      user('u2'),
+      msg('message.orchestrator', 'Off', { metadata, metadataCapabilities: caps }),
+    ]);
+    const lines = Array.from(
+      host(fixture).querySelectorAll<HTMLElement>('[data-testid="turn-metadata-line"]'),
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines[0].textContent).toMatch(/First text\s*1\.6 s/);
+    expect(lines[0].innerHTML).toContain('first output after 900 milliseconds');
+    expect(lines[1].textContent).not.toContain('First');
+  });
 });
 
 describe('ConversationViewComponent interactive blocks and queued follow-ups', () => {

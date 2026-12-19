@@ -563,6 +563,93 @@ export const LAB_TURN_METADATA_EVENTS: readonly ConversationEvent[] = [
   },
 ];
 
+/**
+ * First output and first text per turn through the flat binding: a host that
+ * records both, a tool-only turn without text, and a host without the
+ * capability (the field stays hidden even though the value is present).
+ */
+export const LAB_FIRST_TEXT_EVENTS: readonly ConversationEvent[] = [
+  {
+    id: 'first-text-user',
+    kind: 'message.user',
+    timestamp: at(18),
+    actor: 'You',
+    body: 'Which tests cover the login redirect?',
+    rawRange: nextRange(),
+  },
+  {
+    id: 'first-text-fast',
+    kind: 'message.orchestrator',
+    timestamp: at(18, 12),
+    actor: 'Orchestrator',
+    body: 'The redirect is covered by `LoginRedirectTests` and the `login.spec.ts` end-to-end spec.',
+    rawRange: nextRange(),
+    metadata: {
+      model: 'claude-opus-5-5',
+      effort: 'medium',
+      inputTokens: 8_420,
+      outputTokens: 212,
+      queueDurationMs: 300,
+      runDurationMs: 9_800,
+      firstOutputMs: 900,
+      firstTextMs: 1_640,
+    },
+    metadataCapabilities: {
+      tokens: true,
+      cost: false,
+      reasoningTokens: false,
+      queueDuration: true,
+      runDuration: true,
+      providerThreadId: false,
+      firstOutput: true,
+    },
+  },
+  {
+    id: 'first-text-tools-only',
+    kind: 'message.orchestrator',
+    timestamp: at(19),
+    actor: 'Orchestrator',
+    body: 'Ran the focused tests; the run produced tool output but no answer text of its own.',
+    rawRange: nextRange(),
+    metadata: {
+      model: 'claude-opus-5-5',
+      effort: 'medium',
+      runDurationMs: 14_200,
+      firstOutputMs: 2_250,
+    },
+    metadataCapabilities: {
+      tokens: false,
+      cost: false,
+      reasoningTokens: false,
+      queueDuration: false,
+      runDuration: true,
+      providerThreadId: false,
+      firstOutput: true,
+    },
+  },
+  {
+    id: 'first-text-no-capability',
+    kind: 'message.orchestrator',
+    timestamp: at(19, 40),
+    actor: 'Orchestrator',
+    body: 'This host does not report first output, so the line shows no first text even though a value is attached.',
+    rawRange: nextRange(),
+    metadata: {
+      model: 'gpt-5.4-mini',
+      runDurationMs: 7_400,
+      firstTextMs: 7_400,
+    },
+    metadataCapabilities: {
+      tokens: false,
+      cost: false,
+      reasoningTokens: false,
+      queueDuration: false,
+      runDuration: true,
+      providerThreadId: false,
+    },
+  },
+];
+
 let localTurnSeq = 0;
 
 /** Build a new local user turn for composer submits (no backend involved). */
