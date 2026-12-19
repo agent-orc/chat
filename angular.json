@@ -105,7 +105,8 @@
                 "coding-agent-chat/markdown",
                 "coding-agent-chat/conversation",
                 "coding-agent-chat/composer",
-                "coding-agent-chat/history"
+                "coding-agent-chat/history",
+                "coding-agent-chat/artifacts"
               ]
             }
           },
@@ -219,7 +220,8 @@
                 "coding-agent-chat/markdown",
                 "coding-agent-chat/conversation",
                 "coding-agent-chat/composer",
-                "coding-agent-chat/history"
+                "coding-agent-chat/history",
+                "coding-agent-chat/artifacts"
               ]
             }
           },

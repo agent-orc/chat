@@ -1,0 +1,166 @@
+<section
+  class="artifacts"
+  aria-label="Artifacts"
+  data-testid="artifact-panel"
+  [attr.data-compare]="comparing() ? 'on' : 'off'"
+  (keydown.escape)="onEscape($event)"
+>
+  @if (artifacts().length === 0) {
+    <p class="artifacts__empty" data-testid="artifact-empty">{{ emptyLabel() }}</p>
+  } @else {
+    <ul class="artifacts__list" aria-label="Artifact list" data-testid="artifact-list">
+      @for (item of artifacts(); track item.id; let i = $index) {
+        <li class="artifacts__list-entry">
+          <button
+            type="button"
+            class="artifacts__item"
+            data-testid="artifact-item"
+            [attr.data-artifact-id]="item.id"
+            [class.artifacts__item--active]="item.id === selection().artifact?.id"
+            [attr.aria-current]="item.id === selection().artifact?.id ? 'true' : null"
+            (click)="selectArtifact(item.id)"
+            (keydown)="onListKeydown($event, i)"
+          >
+            <span class="artifacts__item-head">
+              <span class="artifacts__kind" [attr.data-kind]="item.kind">{{
+                kindLabel(item.kind)
+              }}</span>
+              <span class="artifacts__item-name">{{ item.name }}</span>
+            </span>
+            <span class="artifacts__item-meta">
+              <cac-participant-avatar [participant]="item.owner" [size]="16" />
+              <span class="artifacts__owner">{{ item.owner.name }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ versionCount(item) }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (selection().artifact; as artifact) {
+      <div class="artifacts__detail">
+        <header class="artifacts__head">
+          <h3 class="artifacts__title" data-testid="artifact-title">{{ artifact.name }}</h3>
+          <div class="artifacts__actions">
+            @for (action of actions(); track action.id) {
+              <button
+                type="button"
+                class="artifacts__action"
+                data-testid="artifact-action"
+                [attr.data-action-id]="action.id"
+                [attr.title]="action.title ?? null"
+                [disabled]="action.disabled === true"
+                (click)="invokeAction(action)"
+              >
+                {{ action.label }}
+              </button>
+            }
+            <button
+              type="button"
+              class="artifacts__action artifacts__action--toggle"
+              data-testid="artifact-compare"
+              [attr.aria-pressed]="comparing()"
+              [disabled]="!canCompare()"
+              [attr.title]="canCompare() ? 'Show two versions side by side' : 'Only one version'"
+              (click)="toggleCompare()"
+            >
+              Compare
+            </button>
+          </div>
+        </header>
+
+        @if (artifact.versions.length > 0) {
+          <div class="artifacts__chips">
+            <span class="artifacts__chips-label" aria-hidden="true">Version</span>
+            <div
+              class="artifacts__chip-row"
+              role="radiogroup"
+              aria-label="Version"
+              data-testid="artifact-versions"
+            >
+              @for (v of artifact.versions; track v.id; let i = $index) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="artifacts__chip"
+                  data-testid="artifact-version"
+                  [attr.data-version-id]="v.id"
+                  [attr.data-compared]="v.id === selection().compare?.id ? 'true' : null"
+                  [attr.aria-checked]="v.id === selection().version?.id"
+                  [attr.tabindex]="v.id === selection().version?.id ? 0 : -1"
+                  [attr.title]="formatDate(v.createdAt)"
+                  (click)="selectVersion(v.id)"
+                  (keydown)="onVersionKeydown($event, i)"
+                >
+                  {{ v.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (comparing()) {
+          <div class="artifacts__chips">
+            <span class="artifacts__chips-label" aria-hidden="true">Compare with</span>
+            <div
+              class="artifacts__chip-row"
+              role="radiogroup"
+              aria-label="Compare with"
+              data-testid="artifact-compare-versions"
+            >
+              @for (v of compareCandidates(); track v.id; let i = $index) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="artifacts__chip artifacts__chip--compare"
+                  data-testid="artifact-compare-version"
+                  [attr.data-version-id]="v.id"
+                  [attr.aria-checked]="v.id === selection().compare?.id"
+                  [attr.tabindex]="v.id === selection().compare?.id ? 0 : -1"
+                  [attr.title]="formatDate(v.createdAt)"
+                  (click)="selectCompare(v.id)"
+                  (keydown)="onCompareKeydown($event, i)"
+                >
+                  {{ v.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div
+          class="artifacts__slots"
+          data-testid="artifact-slots"
+          [class.artifacts__slots--compare]="comparing()"
+        >
+          @for (s of slots(); track s.slot + ':' + s.version.id) {
+            <figure
+              class="artifacts__slot"
+              data-testid="artifact-slot"
+              [attr.data-slot]="s.slot"
+              [attr.data-version-id]="s.version.id"
+            >
+              <figcaption class="artifacts__slot-caption">
+                <strong>{{ s.version.label }}</strong>
+                <span>{{ formatDate(s.version.createdAt) }}</span>
+                @if (comparing()) {
+                  <span class="artifacts__slot-role" [attr.data-slot]="s.slot">{{
+                    slotLabel(s)
+                  }}</span>
+                }
+              </figcaption>
+              <div class="artifacts__slot-body">
+                @if (content(); as tpl) {
+                  <ng-container *ngTemplateOutlet="tpl.template; context: s.context" />
+                } @else {
+                  <p class="artifacts__empty">The host renders this version here.</p>
+                }
+              </div>
+            </figure>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

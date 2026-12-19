@@ -1,9 +1,12 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
+  Injector,
   OnDestroy,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -39,6 +42,7 @@ import {
   ChatSubmitEvent,
   ChatToolbarItem,
   ChatTurnProvenance,
+  appendDraftLine,
   canQueueFollowUp,
   filterMentionCandidates,
   findMentionQuery,
@@ -191,6 +195,8 @@ const FOLLOW_UP_STATE_LABELS: Record<ChatFollowUpDelivery, string> = {
 })
 export class ChatComponent implements AfterViewInit, OnDestroy {
   private readonly metadataDefaults = inject(CHAT_TURN_METADATA_OPTIONS);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
   readonly messages = input<ChatMessage[]>([]);
   /** Bind a user preference here to override the library metadata default. */
   readonly metadataEnabled = input<boolean | null>(null);
@@ -775,6 +781,32 @@ export class ChatComponent implements AfterViewInit, OnDestroy {
     this.attachmentError.set(null);
     this.stickToBottom.set(true);
     queueMicrotask(() => this.inputRef()?.nativeElement.focus());
+  }
+
+  /**
+   * Add a prefilled line to the draft and focus the input with the caret at
+   * its end: an empty draft becomes the line, otherwise the line starts on a
+   * new line below the existing text. Hosts call it for click comments
+   * (`<cac-artifact-panel>`'s `commentTarget`) or any other prefill.
+   */
+  insertDraftLine(line: string): void {
+    const textarea = this.inputRef()?.nativeElement;
+    const next = appendDraftLine(textarea?.value ?? this.draftText, line);
+    this.draftText = next;
+    if (textarea) textarea.value = next;
+    this.closeMentions();
+    this.changeDetector.markForCheck();
+    const focus = (): void => {
+      const input = this.inputRef()?.nativeElement;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    };
+    focus();
+    // The input may only become visible after the next render (for example
+    // when a narrow workspace switches from the Artifacts tab back to the
+    // conversation), so focus once more after it.
+    afterNextRender(focus, { injector: this.injector });
   }
 
   sendFollowUpNow(item: ChatQueuedFollowUp): void {

@@ -21,6 +21,37 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
   no text); the tooltip carries both values. Capability objects without
   `firstOutput` keep it hidden, and `enabled` / `fields` still opt out.
 - Conversation Lab scenario `First text per turn`.
+- Artifacts next to the chat: new entry point `coding-agent-chat/artifacts`
+  (also re-exported from `coding-agent-chat`) with `<cac-artifact-panel>`. It
+  lists artifacts (`ChatArtifact` `{ id, name, kind, owner, versions }`,
+  `kind` `app | report | prototype`, versions `{ id, label, createdAt }`
+  oldest first) with kind, owner and version count, version chips, a
+  `Compare` toggle with two content slots side by side (stacked below 520 px
+  of panel width), and host header actions (`ArtifactPanelAction`, output
+  `actionInvoked`). Inputs `artifacts`, `activeArtifact`, `activeVersion`,
+  `compareVersion`; outputs `artifactSelected`, `versionSelected`,
+  `compareSelected` (`versionId: null` turns comparison off). The panel
+  never renders artifact HTML: the host fills the `cacArtifactContent`
+  template, stamped once per shown version with
+  `{ $implicit: version, artifact, version, slot }`.
+- Click comments: the host passes an element reference posted by its frame
+  (`ArtifactElementRef` `{ dataRef?, selector?, label, artifactId?, versionId? }`)
+  to `insertComment(ref)`; the panel adds `Comment on <label>: ` to its
+  `commentTarget`, focuses it, and emits `commentRequested`. `<cac-chat>`
+  gains the public method `insertDraftLine(line)`, which appends a line to
+  the draft and focuses the input, and serves as the target.
+- `<cac-artifact-workspace>` puts the conversation and the panel side by
+  side and turns them into the tabs `Conversation` and `Artifacts` below
+  700 px of its own width; a click comment switches back to the
+  conversation. Keyboard: arrow keys move through the list, the version
+  chips are radio groups, Escape leaves the comparison.
+- Pure helpers in `coding-agent-chat/core`: `resolveArtifactSelection`,
+  `defaultCompareVersion`, `newestArtifactVersion`, `artifactKindLabel`,
+  `artifactCommentLine`, `normalizeArtifactElementRef`, `appendDraftLine`,
+  `artifactWorkspaceLayout`, `ARTIFACT_WORKSPACE_TABS_MAX_WIDTH`.
+- Conversation Lab scenario `Artifacts next to the chat` with a fake host
+  frame (static pages in `<iframe sandbox="allow-scripts">` that post the
+  clicked element).
 
 ## [0.9.0] - 2026-12-19
 

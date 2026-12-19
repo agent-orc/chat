@@ -62,6 +62,7 @@ export class RunView {
 | `coding-agent-chat/conversation` | `<cac-conversation-view>` + tool-burst chip + session card + approval block + option question         |
 | `coding-agent-chat/composer`     | `<cac-chat>` composer + role badge + workforce/phase helpers                                          |
 | `coding-agent-chat/history`      | `<cac-project-chat-list>` virtualised history + `<cac-chat-row>` + minimap rail + phase summary strip |
+| `coding-agent-chat/artifacts`    | `<cac-artifact-panel>` list, versions, compare, click comments + `<cac-artifact-workspace>` layout    |
 | `coding-agent-chat/shared`       | `cacTooltip`, `cacStickToBottom`, lightbox directive + tokens                                         |
 
 The `core` entry point keeps the `ConversationEvent` wire contract importable with
@@ -347,6 +348,99 @@ one question side by side, how they compare, and who decided:
 
 Who gives the second opinion, who decides a dispute, and how verdicts are
 compared stay with the host.
+
+## Artifacts next to the chat
+
+Prototypes, work apps and reports the chat produced show in an artifact panel
+next to the conversation (`coding-agent-chat/artifacts`). The library shows
+the list, the versions, the comparison and the click comments; **the host
+renders the content** in its own frame (for example a sandboxed iframe) and
+stores the artifacts. The panel never renders artifact HTML itself.
+
+```ts
+interface ChatArtifact {
+  id: string;
+  name: string;
+  kind: 'app' | 'report' | 'prototype';
+  owner: ChatParticipant;
+  versions: { id: string; label: string; createdAt: string }[]; // oldest first
+}
+```
+
+```html
+<cac-artifact-workspace [artifactCount]="artifacts.length">
+  <div cacWorkspaceConversation>
+    <cac-conversation-view [events]="events" />
+    <cac-chat #chat (submitMessage)="send($event)" />
+  </div>
+  <cac-artifact-panel
+    cacWorkspaceArtifacts
+    #panel
+    [artifacts]="artifacts"
+    [activeArtifact]="artifactId"
+    [activeVersion]="versionId"
+    [compareVersion]="compareId"
+    [actions]="[{ id: 'docs', label: 'Take into docs' }, { id: 'wiki', label: 'Open in wiki' }]"
+    [commentTarget]="chat"
+    (artifactSelected)="artifactId = $event.artifactId"
+    (versionSelected)="versionId = $event.versionId"
+    (compareSelected)="compareId = $event.versionId"
+    (actionInvoked)="runAction($event)"
+    (commentRequested)="trackComment($event)"
+  >
+    <ng-template cacArtifactContent let-version let-artifact="artifact" let-slot="slot">
+      <my-sandboxed-frame [artifact]="artifact" [version]="version" />
+    </ng-template>
+  </cac-artifact-panel>
+</cac-artifact-workspace>
+```
+
+- **Selection.** `activeArtifact`, `activeVersion` and `compareVersion` are
+  ids; null or an unknown id shows the first artifact and its newest
+  version, without comparison. The panel also works without binding them: it
+  keeps each choice locally until an input changes and reports it through
+  `artifactSelected {artifactId}`, `versionSelected {artifactId, versionId}`
+  and `compareSelected {artifactId, versionId | null}` (null: comparison
+  off). Picking another artifact resets version and comparison; picking the
+  compared version as the shown one swaps the two.
+- **Compare.** The `Compare` toggle (disabled with one version) shows two
+  content slots side by side, oldest left, with a second chip row
+  `Compare with`; they stack when the panel is narrower than 520 px. Escape
+  leaves the comparison.
+- **Content.** The `cacArtifactContent` template is stamped once per shown
+  version with the context `{ $implicit: version, artifact, version, slot }`
+  (`slot` is `selected` or `compare`). Without a template the slot shows a
+  placeholder.
+- **Header actions.** `actions` (`ArtifactPanelAction`
+  `{ id, label, title?, disabled? }`) render as buttons next to `Compare`;
+  a click emits `actionInvoked {actionId, artifactId, versionId}`.
+- **Click comments.** The host frame posts an element reference
+  (`ArtifactElementRef` `{ dataRef?, selector?, label, artifactId?, versionId? }`);
+  the host validates the posted data (`normalizeArtifactElementRef`) or
+  passes it straight to `panel.insertComment(ref)`. The panel adds the line
+  `Comment on <label>: ` to `commentTarget` and focuses it, and emits
+  `commentRequested {artifactId, versionId, ref, text}`; the user finishes
+  the sentence and sends it as the next message. `insertComment` returns
+  false and does nothing for an invalid reference. `commentTarget` is any
+  `ArtifactCommentTarget` (`insertDraftLine(line)`); `<cac-chat>` implements
+  it with its public `insertDraftLine`, which appends the line on a new line
+  of the draft.
+- **Layout.** `<cac-artifact-workspace>` puts the conversation
+  (`[cacWorkspaceConversation]`) and the panel (`[cacWorkspaceArtifacts]`)
+  side by side; below 700 px of its own width they become the tabs
+  `Conversation` and `Artifacts` (two-way `[(tab)]`, optional
+  `artifactCount` badge). Both panes stay rendered, so drafts and frames
+  survive a switch, and a click comment switches to the conversation tab.
+- **Keyboard.** Arrow keys, Home and End move through the artifact list;
+  the version and compare chips are radio groups (arrow keys choose); the
+  workspace tabs follow the tab pattern.
+- Pure helpers in `coding-agent-chat/core`: `resolveArtifactSelection`,
+  `defaultCompareVersion`, `newestArtifactVersion`, `artifactKindLabel`,
+  `artifactCommentLine`, `normalizeArtifactElementRef`, `appendDraftLine`,
+  `artifactWorkspaceLayout`, `ARTIFACT_WORKSPACE_TABS_MAX_WIDTH`.
+
+Where artifacts are stored, how their HTML is sandboxed, and what a header
+action does stay with the host.
 
 ## Mermaid diagrams
 

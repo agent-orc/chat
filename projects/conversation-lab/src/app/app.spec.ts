@@ -287,4 +287,39 @@ describe('App', () => {
       'Sent as the next turn',
     );
   });
+  it('shows the artifact panel with the fake host frame and turns frame clicks into composer lines', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled.querySelector<HTMLButtonElement>('[data-testid="lab-scenario-artifacts"]')!.click();
+    await fixture.whenStable();
+
+    expect(compiled.querySelector('cac-artifact-workspace')).toBeTruthy();
+    expect(compiled.querySelectorAll('[data-testid="artifact-item"]').length).toBe(3);
+    const frame = compiled.querySelector<HTMLIFrameElement>('[data-testid="lab-artifact-frame"]')!;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame.dataset['versionId']).toBe('v3');
+
+    // The sandboxed page posts an element reference; other windows are ignored.
+    const post = (source: Window | null) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'lab-artifact-element', ref: { dataRef: 'cta', label: 'Start trial' } },
+          source,
+        }),
+      );
+    post(window);
+    await fixture.whenStable();
+    const textarea = compiled.querySelector<HTMLTextAreaElement>('[data-testid="chat-input"]')!;
+    expect(textarea.value).toBe('');
+    post(frame.contentWindow);
+    await fixture.whenStable();
+    expect(textarea.value).toBe('Comment on Start trial: ');
+
+    compiled.querySelector<HTMLButtonElement>('[data-testid="artifact-action"]')!.click();
+    await fixture.whenStable();
+    expect(compiled.querySelector('cac-conversation-view')?.textContent).toContain(
+      'Take into docs',
+    );
+  });
 });

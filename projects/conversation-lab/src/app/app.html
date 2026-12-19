@@ -196,58 +196,90 @@
   </section>
 }
 
-<main class="lab-columns">
-  <section class="lab-panel" aria-label="Conversation view and composer">
-    <h2>
-      {{
-        scenario().kind === 'live'
-          ? 'Live conversation — real CLI via workbench'
-          : 'Conversation view + composer'
-      }}
-    </h2>
-    <div class="lab-panel__scroll">
-      <cac-conversation-view
-        [events]="events()"
-        [isRunning]="conversationRunning()"
-        (openTrace)="openTrace($event)"
-        (openVerboseDebug)="openTrace(null)"
-      />
-    </div>
-    <cac-chat
-      [messages]="messages()"
-      [placeholder]="composerPlaceholder()"
-      emptyState=""
-      [contextLabel]="composerContextLabel()"
-      submitLabel="Send"
-      bodyMaxHeight="10rem"
-      [allowAttachments]="false"
-      [modelControl]="labModelControl()"
-      [permissionControl]="labPermission()"
-      [contextUsage]="labContext()"
-      [contextBusy]="labContextBusy()"
-      [pending]="followUpScenario() && followUp.turnRunning()"
-      [allowInputWhilePending]="followUpScenario()"
-      [followUpCapabilities]="followUpScenario() ? followUp.capabilities() : null"
-      [queuedFollowUps]="followUpScenario() ? followUp.items() : []"
-      [mentionCandidates]="mentionCandidates()"
-      [recipient]="recipient()"
-      [recipientReason]="recipientReason()"
-      (mentionInserted)="onRecipientChanged($event.participantId)"
-      (recipientChanged)="onRecipientChanged($event.participantId)"
-      (followUpSteer)="followUp.onSteer($event)"
-      (followUpQueued)="followUp.onQueued($event)"
-      (followUpSendNow)="followUp.onSendNow($event)"
-      (followUpRetry)="followUp.onRetry($event)"
-      (followUpEdited)="followUp.onEdited($event)"
-      (followUpRemoved)="followUp.onRemoved($event)"
-      (stopRequested)="followUp.onStop()"
-      (submitMessage)="onComposerSubmit($event)"
-      (modelCommit)="onModelCommit($event)"
-      (modelCatalogRequested)="onModelCatalogRequested($event)"
-      (permissionChange)="onPermissionChange($event)"
-      (contextRefreshRequested)="onContextRefresh()"
+<ng-template #conversationPane>
+  <h2>
+    {{
+      scenario().kind === 'live'
+        ? 'Live conversation — real CLI via workbench'
+        : 'Conversation view + composer'
+    }}
+  </h2>
+  <div class="lab-panel__scroll">
+    <cac-conversation-view
+      [events]="events()"
+      [isRunning]="conversationRunning()"
+      (openTrace)="openTrace($event)"
+      (openVerboseDebug)="openTrace(null)"
     />
-  </section>
+  </div>
+  <cac-chat
+    [messages]="messages()"
+    [placeholder]="composerPlaceholder()"
+    emptyState=""
+    [contextLabel]="composerContextLabel()"
+    submitLabel="Send"
+    bodyMaxHeight="10rem"
+    [allowAttachments]="false"
+    [modelControl]="labModelControl()"
+    [permissionControl]="labPermission()"
+    [contextUsage]="labContext()"
+    [contextBusy]="labContextBusy()"
+    [pending]="followUpScenario() && followUp.turnRunning()"
+    [allowInputWhilePending]="followUpScenario()"
+    [followUpCapabilities]="followUpScenario() ? followUp.capabilities() : null"
+    [queuedFollowUps]="followUpScenario() ? followUp.items() : []"
+    [mentionCandidates]="mentionCandidates()"
+    [recipient]="recipient()"
+    [recipientReason]="recipientReason()"
+    (mentionInserted)="onRecipientChanged($event.participantId)"
+    (recipientChanged)="onRecipientChanged($event.participantId)"
+    (followUpSteer)="followUp.onSteer($event)"
+    (followUpQueued)="followUp.onQueued($event)"
+    (followUpSendNow)="followUp.onSendNow($event)"
+    (followUpRetry)="followUp.onRetry($event)"
+    (followUpEdited)="followUp.onEdited($event)"
+    (followUpRemoved)="followUp.onRemoved($event)"
+    (stopRequested)="followUp.onStop()"
+    (submitMessage)="onComposerSubmit($event)"
+    (modelCommit)="onModelCommit($event)"
+    (modelCatalogRequested)="onModelCatalogRequested($event)"
+    (permissionChange)="onPermissionChange($event)"
+    (contextRefreshRequested)="onContextRefresh()"
+  />
+</ng-template>
+
+<main class="lab-columns" [class.lab-columns--artifacts]="artifactScenario()">
+  @if (artifactScenario()) {
+    <cac-artifact-workspace class="lab-workspace" [artifactCount]="labArtifacts.length">
+      <section
+        class="lab-panel"
+        cacWorkspaceConversation
+        aria-label="Conversation view and composer"
+      >
+        <ng-container *ngTemplateOutlet="conversationPane" />
+      </section>
+      <cac-artifact-panel
+        cacWorkspaceArtifacts
+        data-testid="lab-artifact-panel"
+        [artifacts]="labArtifacts"
+        [actions]="artifactActions"
+        [commentTarget]="chat() ?? null"
+        (actionInvoked)="onArtifactAction($event)"
+      >
+        <ng-template cacArtifactContent let-version let-artifact="artifact">
+          <app-lab-artifact-frame
+            [artifact]="artifact"
+            [version]="version"
+            (elementClicked)="onArtifactElement($event)"
+          />
+        </ng-template>
+      </cac-artifact-panel>
+    </cac-artifact-workspace>
+  } @else {
+    <section class="lab-panel" aria-label="Conversation view and composer">
+      <ng-container *ngTemplateOutlet="conversationPane" />
+    </section>
+  }
 </main>
 
 @if (live.error(); as toast) {

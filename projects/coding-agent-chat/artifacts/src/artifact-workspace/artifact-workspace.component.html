@@ -1,0 +1,57 @@
+<div class="workspace" [attr.data-layout]="layout()" data-testid="artifact-workspace">
+  @if (tabs()) {
+    <div class="workspace__tabs" role="tablist" aria-label="Conversation and artifacts">
+      <button
+        type="button"
+        role="tab"
+        class="workspace__tab"
+        data-testid="artifact-workspace-tab-conversation"
+        [id]="conversationTabId"
+        [attr.aria-selected]="tab() === 'conversation'"
+        [attr.aria-controls]="conversationPaneId"
+        [attr.tabindex]="tab() === 'conversation' ? 0 : -1"
+        (click)="showConversation()"
+        (keydown)="onTabKeydown($event)"
+      >
+        {{ conversationLabel() }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="workspace__tab"
+        data-testid="artifact-workspace-tab-artifacts"
+        [id]="artifactsTabId"
+        [attr.aria-selected]="tab() === 'artifacts'"
+        [attr.aria-controls]="artifactsPaneId"
+        [attr.tabindex]="tab() === 'artifacts' ? 0 : -1"
+        (click)="showArtifacts()"
+        (keydown)="onTabKeydown($event)"
+      >
+        {{ artifactsLabel() }}
+        @if (artifactCount(); as count) {
+          <span class="workspace__count">{{ count }}</span>
+        }
+      </button>
+    </div>
+  }
+  <div
+    class="workspace__pane workspace__pane--conversation"
+    data-testid="artifact-workspace-conversation"
+    [id]="conversationPaneId"
+    [class.workspace__pane--hidden]="hidden('conversation')"
+    [attr.role]="tabs() ? 'tabpanel' : null"
+    [attr.aria-labelledby]="tabs() ? conversationTabId : null"
+  >
+    <ng-content select="[cacWorkspaceConversation]" />
+  </div>
+  <div
+    class="workspace__pane workspace__pane--artifacts"
+    data-testid="artifact-workspace-artifacts"
+    [id]="artifactsPaneId"
+    [class.workspace__pane--hidden]="hidden('artifacts')"
+    [attr.role]="tabs() ? 'tabpanel' : null"
+    [attr.aria-labelledby]="tabs() ? artifactsTabId : null"
+  >
+    <ng-content select="[cacWorkspaceArtifacts]" />
+  </div>
+</div>
