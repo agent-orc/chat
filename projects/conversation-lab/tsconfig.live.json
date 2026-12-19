@@ -13,7 +13,8 @@
       "coding-agent-chat/shared": ["../coding-agent-chat/shared/src/public-api.ts"],
       "coding-agent-chat/conversation": ["../coding-agent-chat/conversation/src/public-api.ts"],
       "coding-agent-chat/composer": ["../coding-agent-chat/composer/src/public-api.ts"],
-      "coding-agent-chat/history": ["../coding-agent-chat/history/src/public-api.ts"]
+      "coding-agent-chat/history": ["../coding-agent-chat/history/src/public-api.ts"],
+      "coding-agent-chat/artifacts": ["../coding-agent-chat/artifacts/src/public-api.ts"]
     }
   }
 }

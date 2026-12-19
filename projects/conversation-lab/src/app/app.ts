@@ -5,8 +5,13 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import type {
+  ArtifactActionInvoked,
+  ArtifactElementRef,
+  ArtifactPanelAction,
   ChatCliOption,
   ChatContextUsage,
   ChatMessage,
@@ -23,6 +28,11 @@ import { CODING_AGENT_CHAT_RELEASE_INFO, codingAgentChatReleaseLabel } from 'cod
 import { shortModelLabel } from 'coding-agent-chat/core';
 import { ChatComponent } from 'coding-agent-chat/composer';
 import { ConversationViewComponent } from 'coding-agent-chat/conversation';
+import {
+  ArtifactContentDirective,
+  ArtifactPanelComponent,
+  ArtifactWorkspaceComponent,
+} from 'coding-agent-chat/artifacts';
 
 import { LAB_PARTICIPANTS, userTurnEvent } from './lab-fixtures';
 import {
@@ -33,6 +43,7 @@ import {
   type LiveScenario,
 } from './lab-scenarios';
 import { FollowUpLabHost, type FollowUpLabMode } from './follow-up-lab-host';
+import { LAB_ARTIFACTS, LabArtifactFrameComponent } from './lab-artifacts';
 import { LabLightboxService } from './lab-lightbox.service';
 import { ScenarioPlayer, type ReplayMode } from './scenario-player';
 import { WORKBENCH_CLI_TYPES, WorkbenchLiveSession, type WorkbenchCliType } from './workbench-live';
@@ -47,7 +58,15 @@ const SETTINGS_STORAGE_KEY = 'conversation-lab.settings';
 
 @Component({
   selector: 'app-root',
-  imports: [ConversationViewComponent, ChatComponent],
+  imports: [
+    ConversationViewComponent,
+    ChatComponent,
+    NgTemplateOutlet,
+    ArtifactWorkspaceComponent,
+    ArtifactPanelComponent,
+    ArtifactContentDirective,
+    LabArtifactFrameComponent,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -182,6 +201,44 @@ export class App {
   /** A typed or chosen @handle switches the recipient at once. */
   protected onRecipientChanged(participantId: string | null): void {
     this.recipientId.set(participantId);
+  }
+
+  // ── Artifacts (simulated host) ──────────────────────────────────────────
+
+  /** True while the selected scenario shows the artifact panel. */
+  protected readonly artifactScenario = computed(() => {
+    const scenario = this.scenario();
+    return scenario.kind === 'events' && scenario.artifacts === true;
+  });
+  protected readonly labArtifacts = LAB_ARTIFACTS;
+  protected readonly artifactActions: readonly ArtifactPanelAction[] = [
+    { id: 'docs', label: 'Take into docs', title: 'Copy this version into the project docs' },
+    { id: 'wiki', label: 'Open in wiki', title: 'Open the wiki page of this artifact' },
+  ];
+  /** The composer; the artifact panel puts click comments into it. */
+  protected readonly chat = viewChild(ChatComponent);
+  private readonly artifactPanel = viewChild(ArtifactPanelComponent);
+
+  /** The fake frame posted an element reference: hand it to the panel. */
+  protected onArtifactElement(ref: ArtifactElementRef): void {
+    this.artifactPanel()?.insertComment(ref);
+  }
+
+  /** Host actions only leave a status line in the lab. */
+  protected onArtifactAction(action: ArtifactActionInvoked): void {
+    const artifact = LAB_ARTIFACTS.find((a) => a.id === action.artifactId);
+    const label = this.artifactActions.find((a) => a.id === action.actionId)?.label ?? 'Action';
+    const event: ConversationEvent = {
+      id: `lab-artifact-action-${this.showcaseEvents().length}`,
+      kind: 'system.status',
+      timestamp: new Date().toISOString(),
+      rawRange: { source: 'conversation-lab', start: 1, end: 1 },
+      severity: 'info',
+      category: 'artifact-action',
+      label,
+      explanation: `${artifact?.name ?? action.artifactId} ${action.versionId ?? ''}`.trim(),
+    };
+    this.showcaseEvents.update((list) => [...list, event]);
   }
 
   protected setFollowUpMode(value: string): void {

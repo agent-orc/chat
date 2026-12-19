@@ -44,6 +44,7 @@ import {
   LAB_TURN_METADATA_MESSAGES,
   LAB_TURN_METADATA_EVENTS,
 } from './lab-fixtures';
+import { LAB_ARTIFACT_EVENTS } from './lab-artifacts';
 import type { WorkbenchCliType } from './workbench-live';
 
 export type LabScenarioKind = 'events' | 'replay' | 'live';
@@ -69,6 +70,8 @@ export interface EventsScenario extends LabScenarioBase {
   followUpHost?: boolean;
   /** Offer team members as mention candidates and recipients in the composer. */
   participants?: boolean;
+  /** Show the artifact panel with the fake host frame next to the conversation. */
+  artifacts?: boolean;
 }
 
 /** Scripted raw lines replayed through `projectConversation`. */
@@ -384,6 +387,15 @@ export const LAB_SCENARIOS: readonly LabScenario[] = [
     description:
       'The 0.9.0 opinion group: two answers to one question side by side (stacked below 720 px), the blind second opinion labelled, a verdict line under each answer, an Agree, Dissent or Pending badge, and the deciding member below a dissent.',
     events: LAB_OPINION_EVENTS,
+  },
+  {
+    id: 'artifacts',
+    kind: 'events',
+    title: 'Artifacts next to the chat',
+    description:
+      'The artifact panel next to the conversation: a prototype, a work app and a report with owner and versions, version chips, Compare for two versions side by side, and host actions. The lab plays the host and renders each version in a sandboxed frame; click an element in it (or Tab to it and press Enter) and "Comment on <label>: " lands in the composer. Below 700 px the panel becomes a tab.',
+    events: LAB_ARTIFACT_EVENTS,
+    artifacts: true,
   },
   {
     id: 'follow-up-delivery',
