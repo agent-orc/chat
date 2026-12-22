@@ -25,6 +25,13 @@ import { ConversationViewComponent } from 'coding-agent-chat/conversation';
 import { MarkdownViewComponent } from 'coding-agent-chat/markdown';
 import { TooltipDirective } from 'coding-agent-chat/shared';
 
+// The follow-up sample reuses the simulated host of the Conversation Lab
+// scenario "Steer and queue while a turn runs".
+import {
+  FollowUpLabHost,
+  type FollowUpLabMode,
+} from '../../../conversation-lab/src/app/follow-up-lab-host';
+import { ArtifactSampleComponent } from './artifact-sample.component';
 import { CodeBlockComponent } from './code-block.component';
 import {
   ENTRY_POINT_TABS,
@@ -38,6 +45,7 @@ import { ThemeIconComponent } from './theme-icon.component';
 import {
   DEMO_REPLAY_STEPS,
   DEMO_REPLAY_STEPS_B,
+  FOLLOW_UP_SAMPLE_EVENTS,
   type ReplayStep,
   demoAgentResponseSteps,
   userTurnEvent,
@@ -204,6 +212,7 @@ class ScriptedThread {
 @Component({
   selector: 'app-root',
   imports: [
+    ArtifactSampleComponent,
     ConversationViewComponent,
     ChatComponent,
     CodeBlockComponent,
@@ -249,7 +258,23 @@ export class App {
     a: signal<'dark' | 'light'>('dark'),
     b: signal<'dark' | 'light'>('dark'),
     render: signal<'dark' | 'light'>('dark'),
+    artifacts: signal<'dark' | 'light'>('dark'),
+    followUps: signal<'dark' | 'light'>('dark'),
   };
+
+  // --- Live sample: follow-ups during a running turn ---------------------------
+  protected readonly followUpEvents = signal<readonly ConversationEvent[]>(FOLLOW_UP_SAMPLE_EVENTS);
+  protected readonly followUp = new FollowUpLabHost({
+    appendTurn: (text, steered) =>
+      this.followUpEvents.update((list) => [
+        ...list,
+        userTurnEvent(steered ? `${text}\n\n_(steered into the running turn)_` : text),
+      ]),
+  });
+
+  protected setFollowUpMode(value: string): void {
+    this.followUp.setMode(value as FollowUpLabMode);
+  }
 
   // --- Fully-loaded composer (frame A): model picker, permissions, context ---
   /** Interactive model/CLI/thinking picker — commits update the signal. */
@@ -433,6 +458,8 @@ export class App {
 
   constructor() {
     this.websiteSeo.apply();
+    // The follow-up sample opens with a turn that already runs.
+    this.followUp.startRunningTurn();
     // Modal chrome for the lightbox (focus move/restore + scroll lock): the
     // dialog markup itself lives in the template; this effect owns the parts
     // aria-modal implies but HTML doesn't do by itself.
@@ -452,6 +479,7 @@ export class App {
       this.threadA.destroy(); // cancel any scheduled scripted reply
       this.threadB.destroy();
       this.explorerThread.destroy();
+      this.followUp.reset(); // cancel the simulated runner's pending deliveries
     });
   }
 

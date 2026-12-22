@@ -235,6 +235,30 @@ export const DEMO_CONVERSATION_EVENTS: readonly ConversationEvent[] = DEMO_REPLA
 let localTurnSeq = 0;
 
 /** Build a local user turn for composer submits (no backend involved). */
+/**
+ * Opening turn of the follow-up sample, the same exchange as the Conversation
+ * Lab scenario "Steer and queue while a turn runs". Fixed timestamps keep the
+ * prerendered page deterministic.
+ */
+export const FOLLOW_UP_SAMPLE_EVENTS: readonly ConversationEvent[] = [
+  {
+    id: 'follow-up-user',
+    kind: 'message.user',
+    timestamp: '2026-12-16T10:00:00.000Z',
+    actor: 'You',
+    body: 'Refactor the settings page into smaller components.',
+    rawRange: { source: 'website-demo.follow-ups', start: 1, end: 1 },
+  },
+  {
+    id: 'follow-up-agent',
+    kind: 'message.orchestrator',
+    timestamp: '2026-12-16T10:00:04.000Z',
+    actor: 'Orchestrator',
+    body: 'Starting with the theme section. Type while this turn runs: Enter steers the message into the turn, Tab queues it. Then end the turn.',
+    rawRange: { source: 'website-demo.follow-ups', start: 2, end: 2 },
+  },
+];
+
 export function userTurnEvent(body: string): MessageEvent {
   localTurnSeq += 1;
   return {

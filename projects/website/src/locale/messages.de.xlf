@@ -85,8 +85,8 @@
     </unit>
     <unit id="demoLead">
       <segment>
-        <source> Two <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent[]</pc> transcripts rendered with <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-conversation-view&gt;</pc>. Each replay includes a composer and an independent theme control. </source>
-        <target> Zwei <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent[]</pc>-Transkripte, dargestellt mit <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-conversation-view&gt;</pc>. Jede Wiedergabe enthält einen Composer und eine eigene Theme-Steuerung. </target>
+        <source> Two <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent[]</pc> transcripts rendered with <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-conversation-view&gt;</pc>, then two live samples: artifacts next to the chat, and follow-ups during a running turn. Each frame has its own theme control. </source>
+        <target> Zwei <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent[]</pc>-Verläufe, dargestellt mit <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-conversation-view&gt;</pc>, danach zwei Live-Beispiele: Artefakte neben dem Chat und Folgenachrichten während eines laufenden Turns. Jeder Rahmen hat eine eigene Theme-Steuerung. </target>
       </segment>
     </unit>
     <unit id="happyPathTitle">
@@ -111,6 +111,30 @@
       <segment>
         <source> A failed command, a watchdog timeout, and an orchestrator retry. Failure and success use the same event model. </source>
         <target> Ein fehlgeschlagener Befehl, ein Watchdog-Timeout und ein erneuter Versuch des Orchestrators. Fehler und Erfolg verwenden dasselbe Ereignismodell. </target>
+      </segment>
+    </unit>
+    <unit id="artifactsDemoTitle">
+      <segment>
+        <source> Artifacts next to the chat </source>
+        <target> Artefakte neben dem Chat </target>
+      </segment>
+    </unit>
+    <unit id="artifactsDemoBody">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-workspace&gt;</pc> puts the conversation and <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-panel&gt;</pc> side by side, and turns them into tabs below 700 px. Pick a version, press Compare, or click an element in the prototype: the comment line lands in the composer. </source>
+        <target><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-workspace&gt;</pc> stellt die Unterhaltung und <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-panel&gt;</pc> nebeneinander und macht unter 700 px Tabs daraus. Wählen Sie eine Version, drücken Sie Compare oder klicken Sie ein Element im Prototyp an: Die Kommentarzeile landet im Composer. </target>
+      </segment>
+    </unit>
+    <unit id="followUpsDemoTitle">
+      <segment>
+        <source> Follow-ups during a running turn </source>
+        <target> Folgenachrichten während eines laufenden Turns </target>
+      </segment>
+    </unit>
+    <unit id="followUpsDemoBody">
+      <segment>
+        <source> A turn is running. Type into the composer: with a steer-capable CLI, Enter hands the message into the running turn and Tab queues it. With a queue-only CLI, Enter queues. End the turn and the queued messages go out merged as the next turn. </source>
+        <target> Ein Turn läuft. Tippen Sie in den Composer: Bei einer CLI mit Steuerung gibt Enter die Nachricht in den laufenden Turn, Tab stellt sie in die Warteschlange. Bei einer CLI nur mit Warteschlange stellt Enter sie in die Warteschlange. Beenden Sie den Turn, und die wartenden Nachrichten gehen zusammengeführt als nächster Turn hinaus. </target>
       </segment>
     </unit>
     <unit id="capGroupingTitle">
@@ -199,8 +223,8 @@
     </unit>
     <unit id="overviewStats">
       <segment>
-        <source> 23+ event kinds · 7 entry points · 379 green specs · zero Angular imports in <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> · Apache-2.0 </source>
-        <target> 23+ Ereignistypen · 7 Einstiegspunkte · 379 bestandene Specs · keine Angular-Imports in <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> · Apache-2.0 </target>
+        <source> 31 event kinds · 8 entry points · zero Angular imports in <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> · Apache-2.0 </source>
+        <target> 31 Ereignistypen · 8 Einstiegspunkte · keine Angular-Imports in <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> · Apache-2.0 </target>
       </segment>
     </unit>
     <unit id="eventKindsTitle">
@@ -235,8 +259,8 @@
     </unit>
     <unit id="entryPointsBody">
       <segment>
-        <source> Seven import paths keep optional features separate. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> is plain TypeScript with no Angular dependency. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#entry-points&quot;&gt;" dispEnd="&lt;/a&gt;">View samples</pc>. </source>
-        <target> Sieben Importpfade halten optionale Funktionen getrennt. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> ist reines TypeScript ohne Angular-Abhängigkeit. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#entry-points&quot;&gt;" dispEnd="&lt;/a&gt;">Beispiele ansehen</pc>. </target>
+        <source> Eight import paths keep optional features separate. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> is plain TypeScript with no Angular dependency. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#entry-points&quot;&gt;" dispEnd="&lt;/a&gt;">View samples</pc>. </source>
+        <target> Acht Importpfade halten optionale Funktionen getrennt. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> ist reines TypeScript ohne Angular-Abhängigkeit. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#entry-points&quot;&gt;" dispEnd="&lt;/a&gt;">Beispiele ansehen</pc>. </target>
       </segment>
     </unit>
     <unit id="integrationPointsTitle">
@@ -275,6 +299,90 @@
         <target> Signalbasierte Komponenten mit strikten Templates, ausgeliefert als Partial-Ivy-Paket. Diese Seite läuft ohne Zone.js. </target>
       </segment>
     </unit>
+    <unit id="artifactsCardTitle">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Artifacts and versions </source>
+        <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Artefakte und Versionen </target>
+      </segment>
+    </unit>
+    <unit id="artifactsCardBody">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat/artifacts</pc> lists prototypes, apps and reports next to the chat, with owner, version chips, two versions side by side, host actions and click comments into the composer. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#demo-artifacts&quot;&gt;" dispEnd="&lt;/a&gt;">Try it</pc>. </source>
+        <target><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat/artifacts</pc> listet Prototypen, Apps und Berichte neben dem Chat auf, mit Besitzer, Versions-Chips, zwei Versionen nebeneinander, Host-Aktionen und Klick-Kommentaren in den Composer. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#demo-artifacts&quot;&gt;" dispEnd="&lt;/a&gt;">Ausprobieren</pc>. </target>
+      </segment>
+    </unit>
+    <unit id="followUpsCardTitle">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Follow-ups during a turn </source>
+        <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Folgenachrichten im Turn </target>
+      </segment>
+    </unit>
+    <unit id="followUpsCardBody">
+      <segment>
+        <source> While a turn runs, <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-chat&gt;</pc> steers a message into the turn or queues it. Each follow-up shows its delivery state. <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">FollowUpController</pc> merges the queue into the next turn. <pc id="2" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#demo-follow-ups&quot;&gt;" dispEnd="&lt;/a&gt;">Try it</pc>. </source>
+        <target> Während ein Turn läuft, gibt <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-chat&gt;</pc> eine Nachricht in den Turn oder stellt sie in die Warteschlange. Jede Folgenachricht zeigt ihren Zustellstatus. <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">FollowUpController</pc> führt die Warteschlange im nächsten Turn zusammen. <pc id="2" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#demo-follow-ups&quot;&gt;" dispEnd="&lt;/a&gt;">Ausprobieren</pc>. </target>
+      </segment>
+    </unit>
+    <unit id="participantsCardTitle">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Participants and handover </source>
+        <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Teilnehmer und Übergabe </target>
+      </segment>
+    </unit>
+    <unit id="participantsCardBody">
+      <segment>
+        <source> Messages carry an author with avatar, name and role. The composer completes <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">@</pc> mentions and shows the recipient. A <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">conversation.handover</pc> event renders as a divider with a summary. </source>
+        <target> Nachrichten tragen einen Autor mit Avatar, Name und Rolle. Der Composer vervollständigt <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">@</pc>-Erwähnungen und zeigt den Empfänger. Ein <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">conversation.handover</pc>-Ereignis erscheint als Trennlinie mit Zusammenfassung. </target>
+      </segment>
+    </unit>
+    <unit id="opinionsCardTitle">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--green&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Second opinions </source>
+        <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--green&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Zweitmeinungen </target>
+      </segment>
+    </unit>
+    <unit id="opinionsCardBody">
+      <segment>
+        <source> An <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">opinion.group</pc> event shows two answers to one question side by side, a verdict under each answer, an Agree, Dissent or Pending badge, and the decision. </source>
+        <target> Ein <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">opinion.group</pc>-Ereignis zeigt zwei Antworten auf eine Frage nebeneinander, ein Urteil unter jeder Antwort, ein Agree-, Dissent- oder Pending-Abzeichen und die Entscheidung. </target>
+      </segment>
+    </unit>
+    <unit id="approvalsCardTitle">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Approvals and option questions </source>
+        <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Freigaben und Auswahlfragen </target>
+      </segment>
+    </unit>
+    <unit id="approvalsCardBody">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">approval.request</pc> renders with Approve, Edit and Reject. <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">question.options</pc> offers 2 to 6 options with an optional recommendation and free text. Each block emits its answer once. </source>
+        <target><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">approval.request</pc> erscheint mit Approve, Edit und Reject. <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">question.options</pc> bietet 2 bis 6 Optionen mit optionaler Empfehlung und Freitext. Jeder Block sendet seine Antwort einmal. </target>
+      </segment>
+    </unit>
+    <unit id="mermaidCardTitle">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Mermaid diagrams </source>
+        <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Mermaid-Diagramme </target>
+      </segment>
+    </unit>
+    <unit id="mermaidCardBody">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">mermaid</pc> fences in <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-markdown&gt;</pc> render as diagrams in the theme colours. Mermaid loads only when a message contains a diagram. </source>
+        <target><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">mermaid</pc>-Blöcke in <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-markdown&gt;</pc> erscheinen als Diagramme in den Theme-Farben. Mermaid wird nur geladen, wenn eine Nachricht ein Diagramm enthält. </target>
+      </segment>
+    </unit>
+    <unit id="firstTextCardTitle">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>First text per turn </source>
+        <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Erster Text pro Turn </target>
+      </segment>
+    </unit>
+    <unit id="firstTextCardBody">
+      <segment>
+        <source> The turn metadata line shows the time from the start of the run to the first text, for example <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">First text 1.6 s</pc>, after the duration. Hosts enable it with the <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">firstOutput</pc> capability. </source>
+        <target> Die Metadatenzeile eines Turns zeigt die Zeit vom Start des Laufs bis zum ersten Text, zum Beispiel <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">First text 1.6 s</pc>, nach der Dauer. Hosts schalten sie mit der Capability <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">firstOutput</pc> ein. </target>
+      </segment>
+    </unit>
     <unit id="testsTitle">
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--green&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Tests</source>
@@ -283,8 +391,8 @@
     </unit>
     <unit id="testsBody">
       <segment>
-        <source> 246 component specs run against the built package. Projection and markdown utilities have 133 additional specs. </source>
-        <target> 246 Komponenten-Specs laufen gegen das gebaute Paket. Projektions- und Markdown-Hilfsfunktionen haben 133 weitere Specs. </target>
+        <source> Component specs run through the Angular unit-test builder against the library sources. The <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc>, <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">markdown</pc> and <pc id="2" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">node</pc> helpers have plain Vitest specs without Angular. </source>
+        <target> Komponenten-Specs laufen über den Angular-Unit-Test-Builder gegen die Quellen der Bibliothek. Die Hilfsfunktionen in <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc>, <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">markdown</pc> und <pc id="2" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">node</pc> haben reine Vitest-Specs ohne Angular. </target>
       </segment>
     </unit>
     <unit id="licenseTitle">
@@ -341,8 +449,8 @@
     </unit>
     <unit id="entrySamplesBody">
       <segment>
-        <source> Seven import paths keep the wire contract, renderer, and optional features separate. Each tab shows a component sample and its code. The root import <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat</pc> re-exports all entry points and <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">provideCodingAgentChat()</pc>. </source>
-        <target> Sieben Importpfade halten Wire-Vertrag, Renderer und optionale Funktionen getrennt. Jeder Tab zeigt ein Komponentenbeispiel und den zugehörigen Code. Der Root-Import <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat</pc> exportiert alle Einstiegspunkte und <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">provideCodingAgentChat()</pc> erneut. </target>
+        <source> Eight import paths keep the wire contract, renderer, and optional features separate. Each tab shows a component sample and its code. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">node</pc> holds attachment storage for Node.js hosts and has no UI. The root import <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat</pc> re-exports all entry points and <pc id="2" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">provideCodingAgentChat()</pc>. </source>
+        <target> Acht Importpfade halten Wire-Vertrag, Renderer und optionale Funktionen getrennt. Jeder Tab zeigt ein Komponentenbeispiel und den zugehörigen Code. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">node</pc> enthält Anhangspeicher für Node.js-Hosts und hat keine Oberfläche. Der Root-Import <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat</pc> exportiert alle Einstiegspunkte und <pc id="2" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">provideCodingAgentChat()</pc> erneut. </target>
       </segment>
     </unit>
     <unit id="entryPointsTablistLabel">
@@ -439,6 +547,12 @@
       <segment>
         <source>Preview</source>
         <target>Vorschau</target>
+      </segment>
+    </unit>
+    <unit id="artifactsExplorerDesc">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-panel&gt;</pc> lists artifacts with owner and versions and compares two versions. The host fills the <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">cacArtifactContent</pc> template, for example with a sandboxed frame. The library never renders artifact HTML. </source>
+        <target><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-panel&gt;</pc> listet Artefakte mit Besitzer und Versionen auf und vergleicht zwei Versionen. Der Host füllt das Template <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">cacArtifactContent</pc>, zum Beispiel mit einem Frame in einer Sandbox. Die Bibliothek rendert nie Artefakt-HTML. </target>
       </segment>
     </unit>
     <unit id="sharedExplorerDesc">
@@ -653,6 +767,12 @@
         <target>durchsuchbare frühere Läufe</target>
       </segment>
     </unit>
+    <unit id="entryHintArtifacts">
+      <segment>
+        <source>versions &amp; compare</source>
+        <target>Versionen &amp; Vergleich</target>
+      </segment>
+    </unit>
     <unit id="entryHintShared">
       <segment>
         <source>tooltips &amp; lightbox</source>
@@ -681,6 +801,12 @@
       <segment>
         <source>component template + data seam</source>
         <target>Komponenten-Template + Datenanbindung</target>
+      </segment>
+    </unit>
+    <unit id="artifactsSnippetLabel">
+      <segment>
+        <source>component template, host fills the content</source>
+        <target>Komponenten-Template, der Host füllt den Inhalt</target>
       </segment>
     </unit>
     <unit id="directivesLabel">

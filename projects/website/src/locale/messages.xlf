@@ -112,7 +112,7 @@
         <note category="location">projects/website/src/app/app.html:119,122</note>
       </notes>
       <segment>
-        <source> Two <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent[]</pc> transcripts rendered with <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-conversation-view&gt;</pc>. Each replay includes a composer and an independent theme control. </source>
+        <source> Two <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent[]</pc> transcripts rendered with <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-conversation-view&gt;</pc>, then two live samples: artifacts next to the chat, and follow-ups during a running turn. Each frame has its own theme control. </source>
       </segment>
     </unit>
     <unit id="happyPathTitle">
@@ -133,7 +133,7 @@
     </unit>
     <unit id="unhappyPathTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:253,254</note>
+        <note category="location">projects/website/src/app/app.html:254,255</note>
       </notes>
       <segment>
         <source>Unhappy path</source>
@@ -141,15 +141,47 @@
     </unit>
     <unit id="unhappyPathBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:255,257</note>
+        <note category="location">projects/website/src/app/app.html:256,258</note>
       </notes>
       <segment>
         <source> A failed command, a watchdog timeout, and an orchestrator retry. Failure and success use the same event model. </source>
       </segment>
     </unit>
+    <unit id="artifactsDemoTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:363,365</note>
+      </notes>
+      <segment>
+        <source> Artifacts next to the chat </source>
+      </segment>
+    </unit>
+    <unit id="artifactsDemoBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:366,369</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-workspace&gt;</pc> puts the conversation and <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-panel&gt;</pc> side by side, and turns them into tabs below 700 px. Pick a version, press Compare, or click an element in the prototype: the comment line lands in the composer. </source>
+      </segment>
+    </unit>
+    <unit id="followUpsDemoTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:458,460</note>
+      </notes>
+      <segment>
+        <source> Follow-ups during a running turn </source>
+      </segment>
+    </unit>
+    <unit id="followUpsDemoBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:461,463</note>
+      </notes>
+      <segment>
+        <source> A turn is running. Type into the composer: with a steer-capable CLI, Enter hands the message into the running turn and Tab queues it. With a queue-only CLI, Enter queues. End the turn and the queued messages go out merged as the next turn. </source>
+      </segment>
+    </unit>
     <unit id="capGroupingTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:362,363</note>
+        <note category="location">projects/website/src/app/app.html:579,580</note>
       </notes>
       <segment>
         <source>Grouping</source>
@@ -157,7 +189,7 @@
     </unit>
     <unit id="capGroupingBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:364,366</note>
+        <note category="location">projects/website/src/app/app.html:581,583</note>
       </notes>
       <segment>
         <source>Nine tool calls render as one burst with counts, families, failures, and tests.</source>
@@ -165,7 +197,7 @@
     </unit>
     <unit id="capFoldingTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:368,369</note>
+        <note category="location">projects/website/src/app/app.html:585,586</note>
       </notes>
       <segment>
         <source>Folding</source>
@@ -173,7 +205,7 @@
     </unit>
     <unit id="capFoldingBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:370,372</note>
+        <note category="location">projects/website/src/app/app.html:587,589</note>
       </notes>
       <segment>
         <source>Long plans truncate behind <pc id="0" equivStart="START_ITALIC_TEXT" equivEnd="CLOSE_ITALIC_TEXT" type="fmt" dispStart="&lt;i&gt;" dispEnd="&lt;/i&gt;">expand</pc>, so transcripts stay skimmable.</source>
@@ -181,7 +213,7 @@
     </unit>
     <unit id="capDisclosureTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:374,375</note>
+        <note category="location">projects/website/src/app/app.html:591,592</note>
       </notes>
       <segment>
         <source>Progressive disclosure</source>
@@ -189,7 +221,7 @@
     </unit>
     <unit id="capDisclosureBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:376,378</note>
+        <note category="location">projects/website/src/app/app.html:593,595</note>
       </notes>
       <segment>
         <source>Output, traces and raw log ranges live one click behind each row.</source>
@@ -197,7 +229,7 @@
     </unit>
     <unit id="capContinuationTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:380,381</note>
+        <note category="location">projects/website/src/app/app.html:597,598</note>
       </notes>
       <segment>
         <source>Live continuation</source>
@@ -205,7 +237,7 @@
     </unit>
     <unit id="capContinuationBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:382,385</note>
+        <note category="location">projects/website/src/app/app.html:599,602</note>
       </notes>
       <segment>
         <source>Composer submissions append real turns. Connect them to your backend.</source>
@@ -213,7 +245,7 @@
     </unit>
     <unit id="renderingKicker">
       <notes>
-        <note category="location">projects/website/src/app/app.html:393,394</note>
+        <note category="location">projects/website/src/app/app.html:610,611</note>
       </notes>
       <segment>
         <source>Rendering</source>
@@ -221,7 +253,7 @@
     </unit>
     <unit id="renderingTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:394,395</note>
+        <note category="location">projects/website/src/app/app.html:611,612</note>
       </notes>
       <segment>
         <source>Code and images</source>
@@ -229,7 +261,7 @@
     </unit>
     <unit id="renderingLead">
       <notes>
-        <note category="location">projects/website/src/app/app.html:396,399</note>
+        <note category="location">projects/website/src/app/app.html:613,616</note>
       </notes>
       <segment>
         <source> Syntax highlighting supports 23 grammars. Inline images and <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">artifact.image</pc> events open in a host-provided lightbox. Select an image to open the gallery. </source>
@@ -237,7 +269,7 @@
     </unit>
     <unit id="renderingFoot">
       <notes>
-        <note category="location">projects/website/src/app/app.html:446,449</note>
+        <note category="location">projects/website/src/app/app.html:663,666</note>
       </notes>
       <segment>
         <source> Syntax highlighting uses lowlight with a size guard and per-block memoization. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">CHAT_MEDIA_LIGHTBOX</pc> handles image clicks; the host provides the overlay. </source>
@@ -245,7 +277,7 @@
     </unit>
     <unit id="overviewKicker">
       <notes>
-        <note category="location">projects/website/src/app/app.html:455,456</note>
+        <note category="location">projects/website/src/app/app.html:672,673</note>
       </notes>
       <segment>
         <source>Overview</source>
@@ -253,7 +285,7 @@
     </unit>
     <unit id="overviewTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:456,457</note>
+        <note category="location">projects/website/src/app/app.html:673,674</note>
       </notes>
       <segment>
         <source>What&apos;s in the library</source>
@@ -261,15 +293,15 @@
     </unit>
     <unit id="overviewStats">
       <notes>
-        <note category="location">projects/website/src/app/app.html:458,461</note>
+        <note category="location">projects/website/src/app/app.html:675,677</note>
       </notes>
       <segment>
-        <source> 23+ event kinds · 7 entry points · 379 green specs · zero Angular imports in <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> · Apache-2.0 </source>
+        <source> 31 event kinds · 8 entry points · zero Angular imports in <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> · Apache-2.0 </source>
       </segment>
     </unit>
     <unit id="eventKindsTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:464,466</note>
+        <note category="location">projects/website/src/app/app.html:680,682</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Event kinds </source>
@@ -277,7 +309,7 @@
     </unit>
     <unit id="eventKindsBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:467,469</note>
+        <note category="location">projects/website/src/app/app.html:683,685</note>
       </notes>
       <segment>
         <source> One append-only <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent</pc> union covers messages, tool bursts, waits, and orchestrator decisions. Unknown kinds render as fallback rows. </source>
@@ -285,7 +317,7 @@
     </unit>
     <unit id="coreTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:473,475</note>
+        <note category="location">projects/website/src/app/app.html:689,691</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Framework-free core </source>
@@ -293,7 +325,7 @@
     </unit>
     <unit id="coreBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:476,479</note>
+        <note category="location">projects/website/src/app/app.html:692,695</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat/core</pc> is plain TypeScript: the <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent</pc> contract plus <pc id="2" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">projectConversation()</pc>. Backends, SSR code and tests can import it without Angular. </source>
@@ -301,7 +333,7 @@
     </unit>
     <unit id="entryPointsTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:483,485</note>
+        <note category="location">projects/website/src/app/app.html:699,701</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Entry points </source>
@@ -309,15 +341,15 @@
     </unit>
     <unit id="entryPointsBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:486,488</note>
+        <note category="location">projects/website/src/app/app.html:702,704</note>
       </notes>
       <segment>
-        <source> Seven import paths keep optional features separate. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> is plain TypeScript with no Angular dependency. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#entry-points&quot;&gt;" dispEnd="&lt;/a&gt;">View samples</pc>. </source>
+        <source> Eight import paths keep optional features separate. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc> is plain TypeScript with no Angular dependency. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#entry-points&quot;&gt;" dispEnd="&lt;/a&gt;">View samples</pc>. </source>
       </segment>
     </unit>
     <unit id="integrationPointsTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:492,494</note>
+        <note category="location">projects/website/src/app/app.html:708,710</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--green&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Host integration points </source>
@@ -325,7 +357,7 @@
     </unit>
     <unit id="integrationPointsBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:495,498</note>
+        <note category="location">projects/website/src/app/app.html:711,714</note>
       </notes>
       <segment>
         <source> Four injection tokens have safe defaults. Provide <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">CHAT_MEDIA_LIGHTBOX</pc> to enable image enlargement. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#rendering&quot;&gt;" dispEnd="&lt;/a&gt;">See the rendering demo</pc>. </source>
@@ -333,7 +365,7 @@
     </unit>
     <unit id="themeCardTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:501,502</note>
+        <note category="location">projects/website/src/app/app.html:717,718</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Theme</source>
@@ -341,7 +373,7 @@
     </unit>
     <unit id="themeCardBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:503,506</note>
+        <note category="location">projects/website/src/app/app.html:719,722</note>
       </notes>
       <segment>
         <source> Import the optional stylesheet for the default theme. Set <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">data-studio-theme=&quot;light&quot;</pc> on any parent for the light palette. </source>
@@ -349,7 +381,7 @@
     </unit>
     <unit id="zonelessTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:509,510</note>
+        <note category="location">projects/website/src/app/app.html:725,726</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Zoneless &amp; OnPush </source>
@@ -357,15 +389,127 @@
     </unit>
     <unit id="zonelessBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:512,514</note>
+        <note category="location">projects/website/src/app/app.html:728,730</note>
       </notes>
       <segment>
         <source> Signal-based components with strict templates, shipped as a partial-Ivy package. This page runs without Zone.js. </source>
       </segment>
     </unit>
+    <unit id="artifactsCardTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:734,736</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Artifacts and versions </source>
+      </segment>
+    </unit>
+    <unit id="artifactsCardBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:737,740</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat/artifacts</pc> lists prototypes, apps and reports next to the chat, with owner, version chips, two versions side by side, host actions and click comments into the composer. <pc id="1" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#demo-artifacts&quot;&gt;" dispEnd="&lt;/a&gt;">Try it</pc>. </source>
+      </segment>
+    </unit>
+    <unit id="followUpsCardTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:744,746</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Follow-ups during a turn </source>
+      </segment>
+    </unit>
+    <unit id="followUpsCardBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:747,751</note>
+      </notes>
+      <segment>
+        <source> While a turn runs, <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-chat&gt;</pc> steers a message into the turn or queues it. Each follow-up shows its delivery state. <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">FollowUpController</pc> merges the queue into the next turn. <pc id="2" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;#demo-follow-ups&quot;&gt;" dispEnd="&lt;/a&gt;">Try it</pc>. </source>
+      </segment>
+    </unit>
+    <unit id="participantsCardTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:755,757</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Participants and handover </source>
+      </segment>
+    </unit>
+    <unit id="participantsCardBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:758,762</note>
+      </notes>
+      <segment>
+        <source> Messages carry an author with avatar, name and role. The composer completes <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">@</pc> mentions and shows the recipient. A <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">conversation.handover</pc> event renders as a divider with a summary. </source>
+      </segment>
+    </unit>
+    <unit id="opinionsCardTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:765,767</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--green&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Second opinions </source>
+      </segment>
+    </unit>
+    <unit id="opinionsCardBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:768,770</note>
+      </notes>
+      <segment>
+        <source> An <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">opinion.group</pc> event shows two answers to one question side by side, a verdict under each answer, an Agree, Dissent or Pending badge, and the decision. </source>
+      </segment>
+    </unit>
+    <unit id="approvalsCardTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:774,776</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--orange&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Approvals and option questions </source>
+      </segment>
+    </unit>
+    <unit id="approvalsCardBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:777,780</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">approval.request</pc> renders with Approve, Edit and Reject. <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">question.options</pc> offers 2 to 6 options with an optional recommendation and free text. Each block emits its answer once. </source>
+      </segment>
+    </unit>
+    <unit id="mermaidCardTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:784,786</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--blue&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Mermaid diagrams </source>
+      </segment>
+    </unit>
+    <unit id="mermaidCardBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:787,789</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">mermaid</pc> fences in <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-markdown&gt;</pc> render as diagrams in the theme colours. Mermaid loads only when a message contains a diagram. </source>
+      </segment>
+    </unit>
+    <unit id="firstTextCardTitle">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:793,795</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>First text per turn </source>
+      </segment>
+    </unit>
+    <unit id="firstTextCardBody">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:796,800</note>
+      </notes>
+      <segment>
+        <source> The turn metadata line shows the time from the start of the run to the first text, for example <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">First text 1.6 s</pc>, after the duration. Hosts enable it with the <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">firstOutput</pc> capability. </source>
+      </segment>
+    </unit>
     <unit id="testsTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:517,518</note>
+        <note category="location">projects/website/src/app/app.html:802,803</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--green&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>Tests</source>
@@ -373,15 +517,15 @@
     </unit>
     <unit id="testsBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:519,521</note>
+        <note category="location">projects/website/src/app/app.html:804,807</note>
       </notes>
       <segment>
-        <source> 246 component specs run against the built package. Projection and markdown utilities have 133 additional specs. </source>
+        <source> Component specs run through the Angular unit-test builder against the library sources. The <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">core</pc>, <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">markdown</pc> and <pc id="2" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">node</pc> helpers have plain Vitest specs without Angular. </source>
       </segment>
     </unit>
     <unit id="licenseTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:524,525</note>
+        <note category="location">projects/website/src/app/app.html:810,811</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;card__dot card__dot--purple&quot;&gt;" dispEnd="&lt;/span&gt;"></pc>License</source>
@@ -389,7 +533,7 @@
     </unit>
     <unit id="licenseBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:526,530</note>
+        <note category="location">projects/website/src/app/app.html:812,816</note>
       </notes>
       <segment>
         <source> Apache-2.0, the same license as the backend counterpart <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;https://agent-orchestrator.dev/runner/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;
@@ -399,7 +543,7 @@
     </unit>
     <unit id="docsKicker">
       <notes>
-        <note category="location">projects/website/src/app/app.html:539,540</note>
+        <note category="location">projects/website/src/app/app.html:825,826</note>
       </notes>
       <segment>
         <source>Documentation</source>
@@ -407,7 +551,7 @@
     </unit>
     <unit id="docsTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:540,542</note>
+        <note category="location">projects/website/src/app/app.html:826,828</note>
       </notes>
       <segment>
         <source>Getting started</source>
@@ -415,7 +559,7 @@
     </unit>
     <unit id="installHeading">
       <notes>
-        <note category="location">projects/website/src/app/app.html:544,545</note>
+        <note category="location">projects/website/src/app/app.html:830,831</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;docs-step__num&quot;&gt;" dispEnd="&lt;/span&gt;">1</pc>Install</source>
@@ -423,7 +567,7 @@
     </unit>
     <unit id="provideHeading">
       <notes>
-        <note category="location">projects/website/src/app/app.html:548,549</note>
+        <note category="location">projects/website/src/app/app.html:834,835</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;docs-step__num&quot;&gt;" dispEnd="&lt;/span&gt;">2</pc>Provide</source>
@@ -431,7 +575,7 @@
     </unit>
     <unit id="renderHeading">
       <notes>
-        <note category="location">projects/website/src/app/app.html:552,553</note>
+        <note category="location">projects/website/src/app/app.html:838,839</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;docs-step__num&quot;&gt;" dispEnd="&lt;/span&gt;">3</pc>Render</source>
@@ -439,7 +583,7 @@
     </unit>
     <unit id="entrySamplesTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:558,560</note>
+        <note category="location">projects/website/src/app/app.html:844,846</note>
       </notes>
       <segment>
         <source> Entry point samples </source>
@@ -447,15 +591,15 @@
     </unit>
     <unit id="entrySamplesBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:561,566</note>
+        <note category="location">projects/website/src/app/app.html:847,852</note>
       </notes>
       <segment>
-        <source> Seven import paths keep the wire contract, renderer, and optional features separate. Each tab shows a component sample and its code. The root import <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat</pc> re-exports all entry points and <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">provideCodingAgentChat()</pc>. </source>
+        <source> Eight import paths keep the wire contract, renderer, and optional features separate. Each tab shows a component sample and its code. <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">node</pc> holds attachment storage for Node.js hosts and has no UI. The root import <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">coding-agent-chat</pc> re-exports all entry points and <pc id="2" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">provideCodingAgentChat()</pc>. </source>
       </segment>
     </unit>
     <unit id="entryPointsTablistLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:570,571</note>
+        <note category="location">projects/website/src/app/app.html:856,857</note>
       </notes>
       <segment>
         <source>Entry points</source>
@@ -463,7 +607,7 @@
     </unit>
     <unit id="explorerModeLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:594,595</note>
+        <note category="location">projects/website/src/app/app.html:880,881</note>
       </notes>
       <segment>
         <source>Show the result or the code</source>
@@ -471,7 +615,7 @@
     </unit>
     <unit id="resultButton">
       <notes>
-        <note category="location">projects/website/src/app/app.html:603,604</note>
+        <note category="location">projects/website/src/app/app.html:889,890</note>
       </notes>
       <segment>
         <source>Result</source>
@@ -479,7 +623,7 @@
     </unit>
     <unit id="codeButton">
       <notes>
-        <note category="location">projects/website/src/app/app.html:611,612</note>
+        <note category="location">projects/website/src/app/app.html:897,898</note>
       </notes>
       <segment>
         <source>The Code</source>
@@ -487,7 +631,7 @@
     </unit>
     <unit id="coreExplorerDesc">
       <notes>
-        <note category="location">projects/website/src/app/app.html:617,619</note>
+        <note category="location">projects/website/src/app/app.html:903,905</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">ConversationEvent</pc> and <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">projectConversation()</pc> are plain TypeScript with no Angular dependency. </source>
@@ -495,7 +639,7 @@
     </unit>
     <unit id="toolBurstSummary">
       <notes>
-        <note category="location">projects/website/src/app/app.html:626,627</note>
+        <note category="location">projects/website/src/app/app.html:912,913</note>
       </notes>
       <segment>
         <source>Tool burst JSON</source>
@@ -503,7 +647,7 @@
     </unit>
     <unit id="wireFormatLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:629,630</note>
+        <note category="location">projects/website/src/app/app.html:915,916</note>
       </notes>
       <segment>
         <source>toolBurst: wire format</source>
@@ -511,7 +655,7 @@
     </unit>
     <unit id="markdownExplorerDesc">
       <notes>
-        <note category="location">projects/website/src/app/app.html:642,644</note>
+        <note category="location">projects/website/src/app/app.html:928,930</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-markdown&gt;</pc> renders agent text: GFM, syntax-highlighted fences, sanitized HTML, image lightbox hooks, task-reference auto-linking. </source>
@@ -519,7 +663,7 @@
     </unit>
     <unit id="conversationExplorerDesc">
       <notes>
-        <note category="location">projects/website/src/app/app.html:659,661</note>
+        <note category="location">projects/website/src/app/app.html:945,947</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-conversation-view&gt;</pc> renders events with grouping, folding, working states, and stick-to-bottom scrolling. </source>
@@ -527,7 +671,7 @@
     </unit>
     <unit id="composerExplorerDesc">
       <notes>
-        <note category="location">projects/website/src/app/app.html:676,678</note>
+        <note category="location">projects/website/src/app/app.html:962,964</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-chat&gt;</pc> provides multiline input, attachments, and submit events. This sample returns a scripted reply. </source>
@@ -535,7 +679,7 @@
     </unit>
     <unit id="interactiveLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:686,687</note>
+        <note category="location">projects/website/src/app/app.html:972,973</note>
       </notes>
       <segment>
         <source>Interactive</source>
@@ -543,7 +687,7 @@
     </unit>
     <unit id="demoAgentPlaceholder">
       <notes>
-        <note category="location">projects/website/src/app/app.html:697,698</note>
+        <note category="location">projects/website/src/app/app.html:983,984</note>
       </notes>
       <segment>
         <source>Ask the demo agent…</source>
@@ -551,7 +695,7 @@
     </unit>
     <unit id="demoAgentEmptyState">
       <notes>
-        <note category="location">projects/website/src/app/app.html:699,700</note>
+        <note category="location">projects/website/src/app/app.html:985,986</note>
       </notes>
       <segment>
         <source>Submits return a scripted reply.</source>
@@ -559,7 +703,7 @@
     </unit>
     <unit id="sendLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:702</note>
+        <note category="location">projects/website/src/app/app.html:988</note>
       </notes>
       <segment>
         <source>Send</source>
@@ -567,7 +711,7 @@
     </unit>
     <unit id="historyExplorerDesc">
       <notes>
-        <note category="location">projects/website/src/app/app.html:712,715</note>
+        <note category="location">projects/website/src/app/app.html:998,1001</note>
       </notes>
       <segment>
         <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-project-chat-list&gt;</pc> renders virtualised, searchable project runs. <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">PROJECT_CHAT_DATA_SOURCE</pc> provides scroll, search, statistics, and turn data from HTTP, SQLite, files, or another source. </source>
@@ -575,15 +719,23 @@
     </unit>
     <unit id="previewLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:723,724</note>
+        <note category="location">projects/website/src/app/app.html:1009,1010</note>
       </notes>
       <segment>
         <source>Preview</source>
       </segment>
     </unit>
+    <unit id="artifactsExplorerDesc">
+      <notes>
+        <note category="location">projects/website/src/app/app.html:1023,1026</note>
+      </notes>
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-artifact-panel&gt;</pc> lists artifacts with owner and versions and compares two versions. The host fills the <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">cacArtifactContent</pc> template, for example with a sandboxed frame. The library never renders artifact HTML. </source>
+      </segment>
+    </unit>
     <unit id="sharedExplorerDesc">
       <notes>
-        <note category="location">projects/website/src/app/app.html:737,739</note>
+        <note category="location">projects/website/src/app/app.html:1045,1047</note>
       </notes>
       <segment>
         <source> Provides <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">cacTooltip</pc>, <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">cacStickToBottom</pc>, and image-lightbox interfaces. Hover the sample buttons to view the tooltips. </source>
@@ -591,7 +743,7 @@
     </unit>
     <unit id="hoverSampleLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:747,748</note>
+        <note category="location">projects/website/src/app/app.html:1055,1056</note>
       </notes>
       <segment>
         <source>Hover sample</source>
@@ -599,7 +751,7 @@
     </unit>
     <unit id="themeExplorerDesc">
       <notes>
-        <note category="location">projects/website/src/app/app.html:763,765</note>
+        <note category="location">projects/website/src/app/app.html:1071,1073</note>
       </notes>
       <segment>
         <source> The optional stylesheet provides dark and light palettes through <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">data-studio-theme</pc>. The setting can be scoped to any parent element. </source>
@@ -607,7 +759,7 @@
     </unit>
     <unit id="hostIntegrationTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:792,794</note>
+        <note category="location">projects/website/src/app/app.html:1100,1102</note>
       </notes>
       <segment>
         <source> Host integration points </source>
@@ -615,7 +767,7 @@
     </unit>
     <unit id="hostIntegrationBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:795,798</note>
+        <note category="location">projects/website/src/app/app.html:1103,1106</note>
       </notes>
       <segment>
         <source> All four integration points have defaults. Configure task links, image enlargement, history data, or history confirmation as needed. </source>
@@ -623,7 +775,7 @@
     </unit>
     <unit id="taskReferenceBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:805,807</note>
+        <note category="location">projects/website/src/app/app.html:1113,1115</note>
       </notes>
       <segment>
         <source> Supplies task references for markdown auto-linking and handles navigation when one is clicked. Default: task keys render as plain text. </source>
@@ -631,7 +783,7 @@
     </unit>
     <unit id="lightboxBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:815,817</note>
+        <note category="location">projects/website/src/app/app.html:1123,1125</note>
       </notes>
       <segment>
         <source> Owns the click-to-enlarge image overlay (modal stack, focus trap). Default: images do not zoom. </source>
@@ -639,7 +791,7 @@
     </unit>
     <unit id="historySourceBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:825,828</note>
+        <note category="location">projects/website/src/app/app.html:1133,1136</note>
       </notes>
       <segment>
         <source> The scroll/search/stats/turn transport behind <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;cac-project-chat-list&gt;</pc>. Default: an empty history. </source>
@@ -647,7 +799,7 @@
     </unit>
     <unit id="historyConfirmBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:835,837</note>
+        <note category="location">projects/website/src/app/app.html:1143,1145</note>
       </notes>
       <segment>
         <source> Confirmation prompt before loading an entire deep history. Default: auto-confirm. </source>
@@ -655,7 +807,7 @@
     </unit>
     <unit id="rootTokensLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:843,844</note>
+        <note category="location">projects/website/src/app/app.html:1151,1152</note>
       </notes>
       <segment>
         <source>app.config.ts: root tokens</source>
@@ -663,7 +815,7 @@
     </unit>
     <unit id="historyTokensLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:850,851</note>
+        <note category="location">projects/website/src/app/app.html:1158,1159</note>
       </notes>
       <segment>
         <source>app.config.ts: history tokens</source>
@@ -671,7 +823,7 @@
     </unit>
     <unit id="dataSourceContractLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:859,860</note>
+        <note category="location">projects/website/src/app/app.html:1167,1168</note>
       </notes>
       <segment>
         <source>the data-source contract</source>
@@ -679,7 +831,7 @@
     </unit>
     <unit id="coreOnlyLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:866,867</note>
+        <note category="location">projects/website/src/app/app.html:1174,1175</note>
       </notes>
       <segment>
         <source>core only: no renderer</source>
@@ -687,7 +839,7 @@
     </unit>
     <unit id="themingTitle">
       <notes>
-        <note category="location">projects/website/src/app/app.html:872,873</note>
+        <note category="location">projects/website/src/app/app.html:1180,1181</note>
       </notes>
       <segment>
         <source>Theming</source>
@@ -695,7 +847,7 @@
     </unit>
     <unit id="themingBody">
       <notes>
-        <note category="location">projects/website/src/app/app.html:874,877</note>
+        <note category="location">projects/website/src/app/app.html:1182,1185</note>
       </notes>
       <segment>
         <source> Import the optional stylesheet. Set <pc id="0" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">data-studio-theme</pc> on <pc id="1" equivStart="START_TAG_CODE" equivEnd="CLOSE_TAG_CODE" type="other" dispStart="&lt;code&gt;" dispEnd="&lt;/code&gt;">&lt;html&gt;</pc>. Override CSS variables after the import to change colors. </source>
@@ -703,7 +855,7 @@
     </unit>
     <unit id="themeScopeLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:881,882</note>
+        <note category="location">projects/website/src/app/app.html:1189,1190</note>
       </notes>
       <segment>
         <source>template.html: theme scope</source>
@@ -711,7 +863,7 @@
     </unit>
     <unit id="tokenOverridesLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:886,887</note>
+        <note category="location">projects/website/src/app/app.html:1194,1195</note>
       </notes>
       <segment>
         <source>styles.scss: token overrides</source>
@@ -719,7 +871,7 @@
     </unit>
     <unit id="footerNote">
       <notes>
-        <note category="location">projects/website/src/app/app.html:900,908</note>
+        <note category="location">projects/website/src/app/app.html:1208,1216</note>
       </notes>
       <segment>
         <source> Apache-2.0 · Companion to <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a href=&quot;https://agent-orchestrator.dev/runner/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;
@@ -731,7 +883,7 @@
     </unit>
     <unit id="footerLicense">
       <notes>
-        <note category="location">projects/website/src/app/app.html:921,923</note>
+        <note category="location">projects/website/src/app/app.html:1229,1231</note>
       </notes>
       <segment>
         <source>License</source>
@@ -739,7 +891,7 @@
     </unit>
     <unit id="previousImageLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:962,963</note>
+        <note category="location">projects/website/src/app/app.html:1270,1271</note>
       </notes>
       <segment>
         <source>Previous image</source>
@@ -747,7 +899,7 @@
     </unit>
     <unit id="nextImageLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:971,972</note>
+        <note category="location">projects/website/src/app/app.html:1279,1280</note>
       </notes>
       <segment>
         <source>Next image</source>
@@ -755,7 +907,7 @@
     </unit>
     <unit id="closeLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.html:983</note>
+        <note category="location">projects/website/src/app/app.html:1291</note>
       </notes>
       <segment>
         <source>Close</source>
@@ -763,7 +915,7 @@
     </unit>
     <unit id="switchToLightTheme">
       <notes>
-        <note category="location">projects/website/src/app/app.ts:409</note>
+        <note category="location">projects/website/src/app/app.ts:496</note>
       </notes>
       <segment>
         <source>Switch to light theme</source>
@@ -771,7 +923,7 @@
     </unit>
     <unit id="switchToDarkTheme">
       <notes>
-        <note category="location">projects/website/src/app/app.ts:410</note>
+        <note category="location">projects/website/src/app/app.ts:497</note>
       </notes>
       <segment>
         <source>Switch to dark theme</source>
@@ -779,7 +931,7 @@
     </unit>
     <unit id="previewLightTheme">
       <notes>
-        <note category="location">projects/website/src/app/app.ts:414</note>
+        <note category="location">projects/website/src/app/app.ts:501</note>
       </notes>
       <segment>
         <source>Preview this panel in the light theme</source>
@@ -787,7 +939,7 @@
     </unit>
     <unit id="previewDarkTheme">
       <notes>
-        <note category="location">projects/website/src/app/app.ts:415</note>
+        <note category="location">projects/website/src/app/app.ts:502</note>
       </notes>
       <segment>
         <source>Preview this panel in the dark theme</source>
@@ -795,7 +947,7 @@
     </unit>
     <unit id="enlargedImageLabel">
       <notes>
-        <note category="location">projects/website/src/app/app.ts:417</note>
+        <note category="location">projects/website/src/app/app.ts:504</note>
       </notes>
       <segment>
         <source>Enlarged image</source>
@@ -803,7 +955,7 @@
     </unit>
     <unit id="copyButton">
       <notes>
-        <note category="location">projects/website/src/app/code-block.component.ts:98</note>
+        <note category="location">projects/website/src/app/code-block.component.ts:91</note>
       </notes>
       <segment>
         <source>Copy</source>
@@ -811,7 +963,7 @@
     </unit>
     <unit id="copiedButton">
       <notes>
-        <note category="location">projects/website/src/app/code-block.component.ts:99</note>
+        <note category="location">projects/website/src/app/code-block.component.ts:92</note>
       </notes>
       <segment>
         <source>Copied ✓</source>
@@ -857,9 +1009,17 @@
         <source>searchable past runs</source>
       </segment>
     </unit>
+    <unit id="entryHintArtifacts">
+      <notes>
+        <note category="location">projects/website/src/app/explorer-data.ts:48</note>
+      </notes>
+      <segment>
+        <source>versions &amp; compare</source>
+      </segment>
+    </unit>
     <unit id="entryHintShared">
       <notes>
-        <note category="location">projects/website/src/app/explorer-data.ts:45</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:50</note>
       </notes>
       <segment>
         <source>tooltips &amp; lightbox</source>
@@ -867,7 +1027,7 @@
     </unit>
     <unit id="entryHintTheme">
       <notes>
-        <note category="location">projects/website/src/app/explorer-data.ts:46</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:51</note>
       </notes>
       <segment>
         <source>one CSS file</source>
@@ -875,7 +1035,7 @@
     </unit>
     <unit id="coreSnippetLabel">
       <notes>
-        <note category="location">projects/website/src/app/explorer-data.ts:124</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:129</note>
       </notes>
       <segment>
         <source>Angular-free. Runs in Node, tests, and backends.</source>
@@ -883,9 +1043,9 @@
     </unit>
     <unit id="componentTemplateLabel">
       <notes>
-        <note category="location">projects/website/src/app/explorer-data.ts:134</note>
-        <note category="location">projects/website/src/app/explorer-data.ts:138</note>
-        <note category="location">projects/website/src/app/explorer-data.ts:142</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:139</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:143</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:147</note>
       </notes>
       <segment>
         <source>component template</source>
@@ -893,15 +1053,23 @@
     </unit>
     <unit id="historySnippetLabel">
       <notes>
-        <note category="location">projects/website/src/app/explorer-data.ts:149</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:154</note>
       </notes>
       <segment>
         <source>component template + data seam</source>
       </segment>
     </unit>
+    <unit id="artifactsSnippetLabel">
+      <notes>
+        <note category="location">projects/website/src/app/explorer-data.ts:163</note>
+      </notes>
+      <segment>
+        <source>component template, host fills the content</source>
+      </segment>
+    </unit>
     <unit id="directivesLabel">
       <notes>
-        <note category="location">projects/website/src/app/explorer-data.ts:158</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:177</note>
       </notes>
       <segment>
         <source>directives</source>
@@ -909,7 +1077,7 @@
     </unit>
     <unit id="themeSnippetLabel">
       <notes>
-        <note category="location">projects/website/src/app/explorer-data.ts:167</note>
+        <note category="location">projects/website/src/app/explorer-data.ts:186</note>
       </notes>
       <segment>
         <source>styles.scss + any parent element</source>

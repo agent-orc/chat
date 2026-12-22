@@ -9,6 +9,15 @@ pushing a `v<version>` tag (`scripts/release.sh <version>`), which the
 
 ## [Unreleased]
 
+### Changed
+
+- The public website covers 0.6.0 to 0.10.0: live samples for artifacts next
+  to the chat and for follow-ups during a running turn (both reuse the
+  Conversation Lab fixtures and hosts), overview cards for participants,
+  second opinions, approvals and option questions, mermaid diagrams and first
+  text per turn, an `artifacts` tab in the entry point samples, and corrected
+  counts (31 event kinds, 8 entry points; the spec counts are removed).
+
 ## [0.10.0] - 2026-12-19
 
 ### Added

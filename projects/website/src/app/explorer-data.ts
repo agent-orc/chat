@@ -1,5 +1,5 @@
 /**
- * Data for the entry-point explorer in the docs section: seven tabs, each
+ * Data for the entry-point explorer in the docs section: eight tabs, each
  * pairing a copy-paste snippet with a LIVE rendering of the same thing, so
  * "what do I get from this import?" is answered by looking, not imagining.
  * The fixtures are deliberately tiny — three events, a few markdown lines —
@@ -14,7 +14,7 @@ import type {
 } from 'coding-agent-chat/core';
 
 export type EntryPointKey =
-  'core' | 'markdown' | 'conversation' | 'composer' | 'history' | 'shared' | 'theme';
+  'core' | 'markdown' | 'conversation' | 'composer' | 'history' | 'artifacts' | 'shared' | 'theme';
 
 export interface EntryPointTab {
   readonly key: EntryPointKey;
@@ -41,6 +41,11 @@ export const ENTRY_POINT_TABS: readonly EntryPointTab[] = [
     key: 'history',
     label: 'history',
     hint: $localize`:@@entryHintHistory:searchable past runs`,
+  },
+  {
+    key: 'artifacts',
+    label: 'artifacts',
+    hint: $localize`:@@entryHintArtifacts:versions & compare`,
   },
   { key: 'shared', label: 'shared', hint: $localize`:@@entryHintShared:tooltips & lightbox` },
   { key: 'theme', label: 'theme', hint: $localize`:@@entryHintTheme:one CSS file` },
@@ -152,6 +157,20 @@ export const EXPLORER_SNIPPETS: Record<EntryPointKey, { code: string; label: str
       '',
       '// app.config.ts: data source',
       '{ provide: PROJECT_CHAT_DATA_SOURCE, useClass: MyHttpChatSource }',
+    ].join('\n'),
+  },
+  artifacts: {
+    label: $localize`:@@artifactsSnippetLabel:component template, host fills the content`,
+    code: [
+      '<cac-chat #chat (submitMessage)="backend.send($event.text)" />',
+      '',
+      '<cac-artifact-panel #panel [artifacts]="artifacts" [commentTarget]="chat">',
+      '  <ng-template cacArtifactContent let-version let-artifact="artifact">',
+      '    <!-- your sandboxed frame; it reports clicked elements -->',
+      '    <my-artifact-frame [artifact]="artifact" [version]="version"',
+      '                       (elementClicked)="panel.insertComment($event)" />',
+      '  </ng-template>',
+      '</cac-artifact-panel>',
     ].join('\n'),
   },
   shared: {

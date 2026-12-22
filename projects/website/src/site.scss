@@ -803,6 +803,101 @@ code {
   min-height: min(52vh, 500px);
 }
 
+/* Follow-up sample: a shorter feed, the queue list grows the composer. */
+#demo-frame-follow-ups .demo-frame__view .conv {
+  height: min(40vh, 360px);
+}
+
+#demo-frame-follow-ups .skeleton--conversation {
+  min-height: min(40vh, 360px);
+}
+
+/* Artifact sample: wider than the reading column so the conversation and
+ * the panel sit side by side; the workspace itself switches to tabs below
+ * 700 px of its own width. */
+.demo-stack > .demo-frame--wide {
+  max-width: 1120px;
+}
+
+.demo-workspace,
+.skeleton--workspace {
+  height: min(78vh, 640px);
+  min-height: 460px;
+}
+
+.demo-workspace {
+  display: block;
+  padding: 12px clamp(10px, 2.5vw, 22px) 14px;
+  background: var(--studio-bg-editor, transparent);
+}
+
+.demo-workspace__chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.demo-workspace__chat cac-conversation-view {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.demo-workspace__chat .conv {
+  height: 100%;
+}
+
+.demo-workspace__chat cac-chat {
+  flex: 0 0 auto;
+}
+
+.demo-workspace__chat .chat__body {
+  min-height: 0;
+}
+
+.skeleton--workspace {
+  padding: 18px clamp(10px, 2.5vw, 22px);
+}
+
+/* Host controls of a live sample: a second, wrapping row under the bar. */
+.demo-frame__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--studio-border, rgba(255, 255, 255, 0.06));
+  background: var(--studio-bg-elevated, #1e1e2e);
+  font-size: 13px;
+}
+
+.demo-frame__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--studio-fg-dim, #94a3b8);
+}
+
+.demo-frame__field select {
+  padding: 5px 8px;
+  border: 1px solid var(--studio-border-strong, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  background: var(--studio-bg-surface, #0f0f1a);
+  color: var(--studio-fg, #e2e8f0);
+  font: inherit;
+}
+
+.demo-frame__controls .demo-btn {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+.demo-frame__controls .demo-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .demo-frame__composer {
   padding: 10px clamp(10px, 2.5vw, 22px) 14px;
   border-top: 1px solid var(--studio-border, rgba(255, 255, 255, 0.06));
@@ -1156,6 +1251,18 @@ code {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--studio-fg-muted, #64748b);
+}
+
+.explorer__live--artifacts {
+  display: flex;
+  flex-direction: column;
+  height: 460px;
+}
+
+.explorer__live--artifacts site-artifact-sample {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
 }
 
 .explorer__live--row {

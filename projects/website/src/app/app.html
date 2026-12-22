@@ -117,8 +117,8 @@
       <h2 class="section__title reveal" i18n="@@demoTitle">Conversation replay</h2>
       <p class="section__lead reveal" i18n="@@demoLead">
         Two <code>ConversationEvent[]</code> transcripts rendered with
-        <code>&lt;cac-conversation-view&gt;</code>. Each replay includes a composer and an
-        independent theme control.
+        <code>&lt;cac-conversation-view&gt;</code>, then two live samples: artifacts next to the
+        chat, and follow-ups during a running turn. Each frame has its own theme control.
       </p>
 
       <div class="demo-stack">
@@ -355,6 +355,184 @@
             }
           </div>
         </div>
+
+        <div class="demo-intro reveal" id="demo-artifacts">
+          <span class="demo-intro__num">3</span>
+          <div>
+            <h3 class="demo-intro__title" i18n="@@artifactsDemoTitle">
+              Artifacts next to the chat
+            </h3>
+            <p class="demo-intro__text" i18n="@@artifactsDemoBody">
+              <code>&lt;cac-artifact-workspace&gt;</code> puts the conversation and
+              <code>&lt;cac-artifact-panel&gt;</code> side by side, and turns them into tabs below
+              700 px. Pick a version, press Compare, or click an element in the prototype: the
+              comment line lands in the composer.
+            </p>
+          </div>
+        </div>
+        <div
+          class="demo-frame demo-frame--wide reveal"
+          id="demo-frame-artifacts"
+          lang="en"
+          [attr.data-studio-theme]="frameThemes.artifacts()"
+        >
+          <div class="demo-frame__bar">
+            <span class="demo-chip">Artifacts · live sample</span>
+            <span class="demo-frame__progress">versions · compare · click comments</span>
+            <button
+              type="button"
+              class="demo-frame__theme"
+              (click)="flipFrame('artifacts')"
+              [attr.aria-label]="
+                frameThemes.artifacts() === 'dark'
+                  ? 'Preview this frame in the light theme'
+                  : 'Preview this frame in the dark theme'
+              "
+              title="Preview this frame in the opposite theme"
+            >
+              <site-theme-icon [night]="frameThemes.artifacts() === 'light'" />
+            </button>
+          </div>
+          <!-- The sandboxed frames are the host's part (reused from the
+               Conversation Lab scenario "Artifacts next to the chat"): the
+               library never renders artifact HTML itself. -->
+          @defer (on viewport) {
+            @for (theme of [frameThemes.artifacts()]; track theme) {
+              <site-artifact-sample />
+            }
+          } @placeholder {
+            <div class="skeleton skeleton--workspace" aria-hidden="true">
+              <div class="skeleton__row skeleton__row--user">
+                <i class="skeleton__bar" style="width: 46%"></i>
+              </div>
+              <div class="skeleton__row">
+                <i class="skeleton__bar" style="width: 72%"></i>
+                <i class="skeleton__bar" style="width: 58%"></i>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="demo-intro reveal" id="demo-follow-ups">
+          <span class="demo-intro__num">4</span>
+          <div>
+            <h3 class="demo-intro__title" i18n="@@followUpsDemoTitle">
+              Follow-ups during a running turn
+            </h3>
+            <p class="demo-intro__text" i18n="@@followUpsDemoBody">
+              A turn is running. Type into the composer: with a steer-capable CLI, Enter hands the
+              message into the running turn and Tab queues it. With a queue-only CLI, Enter queues.
+              End the turn and the queued messages go out merged as the next turn.
+            </p>
+          </div>
+        </div>
+        <div
+          class="demo-frame reveal"
+          id="demo-frame-follow-ups"
+          lang="en"
+          [attr.data-studio-theme]="frameThemes.followUps()"
+        >
+          <div class="demo-frame__bar">
+            <span class="demo-chip">Follow-ups · live sample</span>
+            <span class="demo-frame__progress" aria-live="polite">
+              {{ followUp.log().at(-1) ?? 'Turn running' }}
+            </span>
+            <button
+              type="button"
+              class="demo-frame__theme"
+              (click)="flipFrame('followUps')"
+              [attr.aria-label]="
+                frameThemes.followUps() === 'dark'
+                  ? 'Preview this frame in the light theme'
+                  : 'Preview this frame in the dark theme'
+              "
+              title="Preview this frame in the opposite theme"
+            >
+              <site-theme-icon [night]="frameThemes.followUps() === 'light'" />
+            </button>
+          </div>
+          <!-- The simulated host is the Conversation Lab's
+               "Steer and queue while a turn runs" host, driving the
+               library's FollowUpController. -->
+          <div class="demo-frame__controls">
+            <label class="demo-frame__field">
+              <span>CLI kind</span>
+              <select
+                [value]="followUp.mode()"
+                (change)="setFollowUpMode($any($event.target).value)"
+              >
+                <option value="steer">Steer-capable</option>
+                <option value="queue">Queue only</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              class="demo-btn"
+              [disabled]="!followUp.turnRunning()"
+              (click)="followUp.endTurn()"
+            >
+              End the turn
+            </button>
+            <label class="demo-frame__field">
+              <input
+                type="checkbox"
+                [checked]="followUp.failNextDelivery()"
+                (change)="followUp.failNextDelivery.set($any($event.target).checked)"
+              />
+              <span>Fail the next delivery</span>
+            </label>
+          </div>
+          <div class="demo-frame__view">
+            @defer (on viewport) {
+              @for (theme of [frameThemes.followUps()]; track theme) {
+                <cac-conversation-view
+                  [events]="followUpEvents()"
+                  [isRunning]="followUp.turnRunning()"
+                  [virtualised]="true"
+                  bodyMaxHeight="min(40vh, 360px)"
+                />
+              }
+            } @placeholder {
+              <div class="skeleton skeleton--conversation" aria-hidden="true">
+                <div class="skeleton__row skeleton__row--user">
+                  <i class="skeleton__bar" style="width: 50%"></i>
+                </div>
+                <div class="skeleton__row">
+                  <i class="skeleton__bar" style="width: 70%"></i>
+                  <i class="skeleton__bar" style="width: 48%"></i>
+                </div>
+              </div>
+            }
+          </div>
+          <div class="demo-frame__composer">
+            @defer (on viewport) {
+              <cac-chat
+                [messages]="[]"
+                placeholder="Type while the turn runs"
+                emptyState=""
+                submitLabel="Send"
+                bodyMaxHeight="6rem"
+                [allowAttachments]="false"
+                [pending]="followUp.turnRunning()"
+                [allowInputWhilePending]="true"
+                [followUpCapabilities]="followUp.capabilities()"
+                [queuedFollowUps]="followUp.items()"
+                (followUpSteer)="followUp.onSteer($event)"
+                (followUpQueued)="followUp.onQueued($event)"
+                (followUpSendNow)="followUp.onSendNow($event)"
+                (followUpRetry)="followUp.onRetry($event)"
+                (followUpEdited)="followUp.onEdited($event)"
+                (followUpRemoved)="followUp.onRemoved($event)"
+                (stopRequested)="followUp.onStop()"
+                (submitMessage)="followUp.submit($event.text)"
+              />
+            } @placeholder {
+              <div class="skeleton skeleton--composer" aria-hidden="true">
+                <i class="skeleton__bar skeleton__bar--input"></i>
+              </div>
+            }
+          </div>
+        </div>
       </div>
 
       <!-- What the view is doing for you — anchored to what is visible above. -->
@@ -456,8 +634,7 @@
       <p class="section__kicker reveal" i18n="@@overviewKicker">Overview</p>
       <h2 class="section__title reveal" i18n="@@overviewTitle">What's in the library</h2>
       <p class="stats-line reveal" i18n="@@overviewStats">
-        23+ event kinds · 7 entry points · 379 green specs · zero Angular imports in
-        <code>core</code> · Apache-2.0
+        31 event kinds · 8 entry points · zero Angular imports in <code>core</code> · Apache-2.0
       </p>
       <div class="cards">
         <article class="card reveal">
@@ -484,7 +661,7 @@
             <span class="card__dot card__dot--purple"></span>Entry points
           </h3>
           <p i18n="@@entryPointsBody">
-            Seven import paths keep optional features separate. <code>core</code> is plain
+            Eight import paths keep optional features separate. <code>core</code> is plain
             TypeScript with no Angular dependency. <a href="#entry-points">View samples</a>.
           </p>
         </article>
@@ -515,10 +692,80 @@
           </p>
         </article>
         <article class="card reveal">
+          <h3 i18n="@@artifactsCardTitle">
+            <span class="card__dot card__dot--orange"></span>Artifacts and versions
+          </h3>
+          <p i18n="@@artifactsCardBody">
+            <code>coding-agent-chat/artifacts</code> lists prototypes, apps and reports next to the
+            chat, with owner, version chips, two versions side by side, host actions and click
+            comments into the composer. <a href="#demo-artifacts">Try it</a>.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3 i18n="@@followUpsCardTitle">
+            <span class="card__dot card__dot--blue"></span>Follow-ups during a turn
+          </h3>
+          <p i18n="@@followUpsCardBody">
+            While a turn runs, <code>&lt;cac-chat&gt;</code> steers a message into the turn or
+            queues it. Each follow-up shows its delivery state.
+            <code>FollowUpController</code> merges the queue into the next turn.
+            <a href="#demo-follow-ups">Try it</a>.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3 i18n="@@participantsCardTitle">
+            <span class="card__dot card__dot--purple"></span>Participants and handover
+          </h3>
+          <p i18n="@@participantsCardBody">
+            Messages carry an author with avatar, name and role. The composer completes
+            <code>&#64;</code> mentions and shows the recipient. A
+            <code>conversation.handover</code> event renders as a divider with a summary.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3 i18n="@@opinionsCardTitle">
+            <span class="card__dot card__dot--green"></span>Second opinions
+          </h3>
+          <p i18n="@@opinionsCardBody">
+            An <code>opinion.group</code> event shows two answers to one question side by side, a
+            verdict under each answer, an Agree, Dissent or Pending badge, and the decision.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3 i18n="@@approvalsCardTitle">
+            <span class="card__dot card__dot--orange"></span>Approvals and option questions
+          </h3>
+          <p i18n="@@approvalsCardBody">
+            <code>approval.request</code> renders with Approve, Edit and Reject.
+            <code>question.options</code> offers 2 to 6 options with an optional recommendation and
+            free text. Each block emits its answer once.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3 i18n="@@mermaidCardTitle">
+            <span class="card__dot card__dot--blue"></span>Mermaid diagrams
+          </h3>
+          <p i18n="@@mermaidCardBody">
+            <code>mermaid</code> fences in <code>&lt;cac-markdown&gt;</code> render as diagrams in
+            the theme colours. Mermaid loads only when a message contains a diagram.
+          </p>
+        </article>
+        <article class="card reveal">
+          <h3 i18n="@@firstTextCardTitle">
+            <span class="card__dot card__dot--purple"></span>First text per turn
+          </h3>
+          <p i18n="@@firstTextCardBody">
+            The turn metadata line shows the time from the start of the run to the first text, for
+            example <code>First text 1.6 s</code>, after the duration. Hosts enable it with the
+            <code>firstOutput</code> capability.
+          </p>
+        </article>
+        <article class="card reveal">
           <h3 i18n="@@testsTitle"><span class="card__dot card__dot--green"></span>Tests</h3>
           <p i18n="@@testsBody">
-            246 component specs run against the built package. Projection and markdown utilities
-            have 133 additional specs.
+            Component specs run through the Angular unit-test builder against the library sources.
+            The <code>core</code>, <code>markdown</code> and <code>node</code> helpers have plain
+            Vitest specs without Angular.
           </p>
         </article>
         <article class="card reveal">
@@ -559,10 +806,10 @@
         Entry point samples
       </h3>
       <p class="section__lead reveal" i18n="@@entrySamplesBody">
-        Seven import paths keep the wire contract, renderer, and optional features separate. Each
-        tab shows a component sample and its code. The root import
-        <code>coding-agent-chat</code> re-exports all entry points and
-        <code>provideCodingAgentChat()</code>.
+        Eight import paths keep the wire contract, renderer, and optional features separate. Each
+        tab shows a component sample and its code. <code>node</code> holds attachment storage for
+        Node.js hosts and has no UI. The root import <code>coding-agent-chat</code> re-exports all
+        entry points and <code>provideCodingAgentChat()</code>.
       </p>
       <div class="explorer reveal">
         <div
@@ -730,6 +977,32 @@
                       </div>
                     }
                   </div>
+                </div>
+              }
+            }
+            @case ('artifacts') {
+              <p class="explorer__desc" i18n="@@artifactsExplorerDesc">
+                <code>&lt;cac-artifact-panel&gt;</code> lists artifacts with owner and versions and
+                compares two versions. The host fills the <code>cacArtifactContent</code> template,
+                for example with a sandboxed frame. The library never renders artifact HTML.
+              </p>
+              @if (explorerView() === 'code') {
+                <site-code
+                  [code]="explorerSnippets.artifacts.code"
+                  [label]="explorerSnippets.artifacts.label"
+                />
+              } @else {
+                <div class="explorer__live explorer__live--artifacts" data-studio-theme="dark">
+                  <span class="explorer__live-tag">live</span>
+                  <!-- Deferred like the demo frames: the artifact components stay
+                       out of the initial bundle. -->
+                  @defer (on viewport) {
+                    <site-artifact-sample layout="panel" />
+                  } @placeholder {
+                    <div class="skeleton" aria-hidden="true">
+                      <i class="skeleton__bar" style="width: 60%"></i>
+                    </div>
+                  }
                 </div>
               }
             }
