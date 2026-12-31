@@ -104,6 +104,8 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
   readonly hasMoreOlder = signal(true);
   readonly errorMsg = signal<string | null>(null);
   private readonly seenIds = new Set<string>();
+  // A live turn can precede a gap. Only history pages establish contiguous coverage.
+  private oldestPageTs: string | null = null;
 
   // ── Search mode ───────────────────────────────────────────────────
   readonly mode = signal<'live' | 'search'>('live');
@@ -246,6 +248,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
       if (!proj) {
         this.allTurns.set([]);
         this.seenIds.clear();
+        this.oldestPageTs = null;
         return;
       }
       // `resetAndLoad` performs synchronous data-source work for hosts backed
@@ -297,6 +300,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
   resetAndLoad(): void {
     this.allTurns.set([]);
     this.seenIds.clear();
+    this.oldestPageTs = null;
     this.hasMoreOlder.set(true);
     this.loadingInitial.set(true);
     this.errorMsg.set(null);
@@ -355,6 +359,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
         // The scroll tail returns reverse-chronological; flip so the
         // chat reads top-to-bottom oldest-to-newest like an IRC log.
         const ordered = [...(resp.turns ?? [])].reverse();
+        this.oldestPageTs = ordered[0]?.ts ?? null;
         // Live turns may have arrived since the tail snapshot was taken.
         this.mergeTurns(ordered);
         this.loadingInitial.set(false);
@@ -393,11 +398,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Internal one-page backfill. Returns the number of fresh turns that
-   * actually landed in the list (deduped by id) so the step-load loop
-   * can decide whether to keep paging.
-   */
+  /** Count fetched turns for paging progress, including those already received live. */
   private loadOlder(pageSize = 50): Promise<number> {
     return new Promise((resolve) => {
       if (this.loadingOlder() || !this.hasMoreOlder()) {
@@ -409,19 +410,19 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
         resolve(0);
         return;
       }
-      const all = this.allTurns();
-      if (all.length === 0) {
+      const oldest = this.oldestPageTs;
+      if (oldest == null) {
         resolve(0);
         return;
       }
-      const remainingCapacity = this.historyWindowConfig.maxWindowMessageCount - all.length;
+      const remainingCapacity =
+        this.historyWindowConfig.maxWindowMessageCount - this.allTurns().length;
       const boundedPageSize = Math.min(pageSize, remainingCapacity);
       if (boundedPageSize <= 0) {
         resolve(0);
         return;
       }
       this.loadingOlder.set(true);
-      const oldest = all[0].ts;
       const host = this.scrollHost.nativeElement;
       this.dataSource.scroll(proj, { before: oldest, limit: boundedPageSize }).subscribe({
         next: (resp) => {
@@ -431,9 +432,14 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
             return;
           }
           const fetched = [...(resp.turns ?? [])].reverse(); // chronological
-          const fresh = fetched.filter((t) => !this.seenIds.has(t.turnId));
-          for (const t of fresh) this.seenIds.add(t.turnId);
-          if (fresh.length === 0) this.hasMoreOlder.set(false);
+          if (fetched.length < boundedPageSize) this.hasMoreOlder.set(false);
+          if (fetched.length === 0 || fetched[0].ts >= oldest) {
+            this.loadingOlder.set(false);
+            resolve(0);
+            return;
+          }
+          this.oldestPageTs = fetched[0].ts;
+          const beforeCount = this.allTurns().length;
           // The reader can keep scrolling while the request is in flight.
           const beforeHeight = host.scrollHeight;
           const beforeTop = host.scrollTop;
@@ -442,11 +448,11 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
             (row) => row.getBoundingClientRect().bottom > viewportTop,
           );
           const anchorTop = anchor?.getBoundingClientRect().top;
-          this.allTurns.update((curr) => [...fresh, ...curr]);
+          this.mergeTurns(fetched);
           // Keep the anchor mounted until we can measure its actual displacement.
-          this.visibleEnd.update((end) => end + fresh.length);
+          const added = this.allTurns().length - beforeCount;
+          this.visibleEnd.update((end) => end + added);
           this.loadingOlder.set(false);
-          if (resp.turns && resp.turns.length < boundedPageSize) this.hasMoreOlder.set(false);
           // Measure only once Angular has rendered the prepended rows and spacers.
           afterNextRender(
             () => {
@@ -460,7 +466,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
                 host.scrollTop = beforeTop + (host.scrollHeight - beforeHeight);
               }
               this.recomputeWindow();
-              resolve(fresh.length);
+              resolve(fetched.length);
             },
             { injector: this.injector },
           );
@@ -637,6 +643,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
             this.seenIds.clear();
             for (const t of ordered) this.seenIds.add(t.turnId);
             this.allTurns.set(ordered);
+            this.oldestPageTs = ordered[0]?.ts ?? null;
             this.hasMoreOlder.set(true);
             queueMicrotask(() => {
               const el = this.scrollHost.nativeElement.querySelector<HTMLElement>(
@@ -697,12 +704,10 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
     if (!Number.isFinite(targetMs)) return;
     let safety = 0;
     while (this.hasMoreOlder()) {
-      const all = this.allTurns();
-      const oldestLoaded = all.length ? new Date(all[0].ts).getTime() : Number.POSITIVE_INFINITY;
-      if (oldestLoaded <= targetMs) break;
+      if (this.oldestPageTs == null || Date.parse(this.oldestPageTs) <= targetMs) break;
       if (safety++ > Math.ceil(safetyCap / this.historyWindowConfig.pageMessageCount)) break;
-      const fresh = await this.loadOlder(this.historyWindowConfig.pageMessageCount);
-      if (fresh === 0) break;
+      const fetched = await this.loadOlder(this.historyWindowConfig.pageMessageCount);
+      if (fetched === 0) break;
     }
   }
 
@@ -728,8 +733,8 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
       }
       const remaining = allowedExtra - (this.allTurns().length - startCount);
       const page = Math.min(this.historyWindowConfig.pageMessageCount, remaining);
-      const fresh = await this.loadOlder(page);
-      if (fresh === 0) break;
+      const fetched = await this.loadOlder(page);
+      if (fetched === 0) break;
     }
   }
 
@@ -751,12 +756,10 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** "Another day / week / month" — shifts the target backwards from
-   *  the currently-oldest loaded turn by the given delta. */
+  /** "Another day / week / month" — extend from the oldest fetched page. */
   stepBackByDays(days: number): void {
-    const all = this.allTurns();
-    if (all.length === 0) return;
-    const oldestMs = new Date(all[0].ts).getTime();
+    if (this.oldestPageTs == null) return;
+    const oldestMs = Date.parse(this.oldestPageTs);
     if (!Number.isFinite(oldestMs)) return;
     const target = new Date(oldestMs - days * 24 * 3600 * 1000).toISOString();
     void this.loadBackTo(target);

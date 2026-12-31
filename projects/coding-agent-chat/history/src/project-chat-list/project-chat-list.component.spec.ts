@@ -200,6 +200,59 @@ describe('ProjectChatListComponent (initial load)', () => {
 });
 
 describe('ProjectChatListComponent (load older / step-load strategy)', () => {
+  it('backfills the gap between an early live turn and a delayed tail page', async () => {
+    const turns = makeCorpus(8);
+    const source = new StubDataSource(turns);
+    source.statsError = true;
+    const tail = new Subject<ProjectChatScrollResponse>();
+    vi.spyOn(source, 'scroll').mockReturnValueOnce(tail);
+    const fixture = await render(source, { historyWindow: { initialPageMessageCount: 3 } });
+    const component = fixture.componentInstance;
+    component.appendLive(turns[0]);
+    component.onScroll();
+    tail.next({ project: 'demo', direction: 'tail', turns: turns.slice(5).reverse() });
+    tail.complete();
+    component.onScroll();
+    await flush(fixture);
+
+    expect(source.scrollCalls.map((call) => call.request.before)).toEqual([turns[5].ts]);
+    expect(component.allTurns()).toEqual(turns);
+    expect(component.hasMoreOlder()).toBe(false);
+  });
+
+  it('continues past a full page already received live when loading more messages', async () => {
+    const turns = makeCorpus(6);
+    const source = new StubDataSource(turns);
+    source.statsError = true;
+    const fixture = await render(source, {
+      historyWindow: { initialPageMessageCount: 2, pageMessageCount: 1 },
+    });
+    const component = fixture.componentInstance;
+    component.appendLive(turns[3]);
+    await component.loadMoreMessages(2);
+
+    expect(source.scrollCalls.slice(1).map((call) => call.request.before)).toEqual([
+      turns[4].ts,
+      turns[3].ts,
+      turns[2].ts,
+    ]);
+    expect(component.allTurns()).toEqual(turns.slice(1));
+  });
+
+  it('loads back to a date even when a live turn predates the target', async () => {
+    const turns = makeCorpus(8);
+    const source = new StubDataSource(turns);
+    source.statsError = true;
+    const fixture = await render(source, {
+      historyWindow: { initialPageMessageCount: 2, pageMessageCount: 2 },
+    });
+    const component = fixture.componentInstance;
+    component.appendLive(turns[0]);
+    await component.loadBackTo(turns[2].ts);
+
+    expect(component.allTurns()).toEqual([turns[0], ...turns.slice(2)]);
+  });
+
   it('anchors delayed backfill to where the reader moved while the page was pending', async () => {
     const source = new StubDataSource(makeCorpus(2000));
     source.statsError = true;
