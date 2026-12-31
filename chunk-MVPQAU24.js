@@ -1,0 +1,2 @@
+import{a as e,b as o,c,d as t,e as n,g as i,m as u,x as d,y as l}from"./chunk-ZSRI7URF.js";var k=class extends l{static{e(this,"PacketTokenBuilder")}constructor(){super(["packet"])}},m={parser:{TokenBuilder:e(()=>new k,"TokenBuilder"),ValueConverter:e(()=>new d,"ValueConverter")}};function v(s=n){let r=t(c(s),i),a=t(o({shared:r}),u,m);return r.ServiceRegistry.register(a),{shared:r,Packet:a}}e(v,"createPacketServices");export{m as a,v as b};
+/**i18n:e6e862520b96d58de0019e77fb4223f962c2ca8cc36f73eda982a6ea5ed03c32*/
