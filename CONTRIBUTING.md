@@ -12,10 +12,10 @@ npm ci
 npm run build      # ng build coding-agent-chat → dist/coding-agent-chat
 npm test           # vitest: zero-Angular kernel specs (core, markdown, node)
 npm run test:render-fixtures # opt-in captured CLI rendering parity fixtures
-npx ng test        # Angular component specs across all entry points
+npm run test:angular # builds the library and runs all three Angular projects once
 ```
 
-Build the library before running the component specs or either demo app: the
+Run `npm run build` before using `npx ng test` directly or starting either demo app. The
 lab, the website, and the specs all compile against the built package entry
 points in `dist/`, not against the sources. That is deliberate — it exercises
 the published partial-Ivy compile mode and catches strict-template mismatches
@@ -28,7 +28,7 @@ rendering parity suite is an explicit opt-in:
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | `npm test`                     | pure kernel specs — wire contract, projection, markdown utils, attachment storage |
 | `npm run test:render-fixtures` | opt-in MachineBound Claude/Codex capture classification snapshots                  |
-| `npx ng test`                  | `*.component.spec.ts` through the `@angular/build:unit-test` builder              |
+| `npm run test:angular`         | separate Vitest reports for coding-agent-chat, conversation-lab, and website      |
 
 Run the demo surfaces while working on rendering:
 

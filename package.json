@@ -14,6 +14,7 @@
     "release:verify": "node scripts/verify-release.mjs",
     "benchmark:history": "npm run build && node scripts/benchmark-history-window.mjs",
     "test": "vitest run",
+    "test:angular": "npm run build && ng test coding-agent-chat --watch=false --reporters=default && ng test conversation-lab --watch=false --reporters=default && ng test website --watch=false --reporters=default",
     "test:render-fixtures": "vitest run --config vitest.machine-bound.config.ts --maxWorkers=1 --no-file-parallelism",
     "test:watch": "vitest",
     "website:live": "ng serve website --configuration live"

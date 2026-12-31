@@ -9,7 +9,7 @@ commands:
     - npm run build
   test:
     - npm test
-    - VITEST_MAX_WORKERS=2 npx ng test --watch=false
+    - VITEST_MAX_WORKERS=2 npm run test:angular
   lint: []
 testSuites:
   - id: kernel
@@ -19,4 +19,4 @@ testSuites:
   - id: angular
     category: routine
     expectedDurationSeconds: 120
-    command: VITEST_MAX_WORKERS=2 npx ng test --watch=false
+    command: VITEST_MAX_WORKERS=2 npm run test:angular
