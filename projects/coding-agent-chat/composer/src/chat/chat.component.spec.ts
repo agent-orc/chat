@@ -318,6 +318,20 @@ describe('ChatComponent', () => {
     expect(state.scrollTop).toBe(1_200);
   });
 
+  it('keeps an unsent draft when the host replaces the conversation messages', async () => {
+    const fixture = await createChat({ messages: [message('a', 'user', 'First conversation')] });
+    const submissions: ChatSubmitEvent[] = [];
+    fixture.componentInstance.submitMessage.subscribe((event) => submissions.push(event));
+    await typeDraft(fixture, 'still writing');
+    fixture.componentRef.setInput('messages', [message('b', 'user', 'Second conversation')]);
+    await fixture.whenStable();
+
+    expect(query<HTMLTextAreaElement>(fixture, '[data-testid="chat-input"]')!.value).toBe(
+      'still writing',
+    );
+    expect(submissions).toEqual([]);
+  });
+
   it('emits submitMessage with the trimmed draft and resets the composer', async () => {
     const fixture = await createChat();
     const emissions: ChatSubmitEvent[] = [];

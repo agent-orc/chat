@@ -9,7 +9,8 @@
  */
 import type { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EMPTY, of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 
 import { CHAT_HISTORY_CONFIRM, type ChatHistoryConfirm } from '../chat-history-confirm.token';
 import {
@@ -22,7 +23,11 @@ import {
   type ProjectChatDataSource,
   type ProjectChatScrollRequest,
 } from '../project-chat-data-source.token';
-import type { ProjectChatSearchHit, ProjectChatTurn } from '../project-chat.model';
+import type {
+  ProjectChatScrollResponse,
+  ProjectChatSearchHit,
+  ProjectChatTurn,
+} from '../project-chat.model';
 import { ProjectChatListComponent } from './project-chat-list.component';
 
 // jsdom implements neither scrollIntoView nor layout; the component only
@@ -61,7 +66,10 @@ class StubDataSource implements ProjectChatDataSource {
 
   constructor(readonly corpus: ProjectChatTurn[]) {}
 
-  scroll(project: string, request: ProjectChatScrollRequest) {
+  scroll(
+    project: string,
+    request: ProjectChatScrollRequest,
+  ): ReturnType<ProjectChatDataSource['scroll']> {
     this.scrollCalls.push({ project, request });
     const limit = request.limit ?? 50;
     const before = request.before;
@@ -129,6 +137,24 @@ async function render(dataSource: ProjectChatDataSource | null, options: RenderO
 }
 
 describe('ProjectChatListComponent (initial load)', () => {
+  it('retains live turns that arrive before the tail and deduplicates overlap', async () => {
+    const turns = makeCorpus(4);
+    const source = new StubDataSource(turns.slice(0, 3));
+    const tail = new Subject<ProjectChatScrollResponse>();
+    vi.spyOn(source, 'scroll').mockReturnValue(tail);
+    const fixture = await render(source);
+    const component = fixture.componentInstance;
+    component.appendLive(turns[3]);
+    component.appendLive(turns[2]);
+    tail.next({ project: 'demo', direction: 'tail', turns: [...source.corpus].reverse() });
+    tail.complete();
+    component.appendLive(turns[3]);
+    await flush(fixture);
+
+    expect(component.allTurns()).toEqual(turns);
+    expect(component.hasMoreOlder()).toBe(false);
+  });
+
   it('loads the newest tail page through the data-source seam and renders one cac-chat-row per turn', async () => {
     const source = new StubDataSource(makeCorpus(5));
     const fixture = await render(source);
@@ -174,6 +200,38 @@ describe('ProjectChatListComponent (initial load)', () => {
 });
 
 describe('ProjectChatListComponent (load older / step-load strategy)', () => {
+  it('anchors delayed backfill to where the reader moved while the page was pending', async () => {
+    const source = new StubDataSource(makeCorpus(2000));
+    source.statsError = true;
+    const fixture = await render(source, { historyWindow: { initialPageMessageCount: 100 } });
+    const component = fixture.componentInstance;
+    const older = new Subject<ProjectChatScrollResponse>();
+    const host = component.scrollHost.nativeElement;
+    // Model actual rows shorter than the virtualiser's estimate. Only rendered
+    // siblings move the anchor in jsdom, just as a reader sees in a browser.
+    const anchor = host.querySelector<HTMLElement>('[data-turnid="turn-1900"]')!;
+    const rowHeight = 68;
+    vi.spyOn(anchor, 'getBoundingClientRect').mockImplementation(() => {
+      const rows = Array.from(host.querySelectorAll('[data-turnid]'));
+      return new DOMRect(0, rows.indexOf(anchor) * rowHeight - host.scrollTop, 800, rowHeight);
+    });
+    vi.spyOn(source, 'scroll').mockReturnValue(older);
+    host.scrollTop = 100;
+    component.onScroll();
+    expect(component.loadingOlder()).toBe(true);
+    host.scrollTop = 20;
+    component.onScroll();
+    older.next({
+      project: 'demo',
+      direction: 'before',
+      turns: source.corpus.slice(1850, 1900).reverse(),
+    });
+    older.complete();
+    await flush(fixture);
+
+    expect(host.scrollTop).toBe(20 + 50 * rowHeight);
+  });
+
   it('backfills one page with a before-cursor when scrolled near the top', async () => {
     const source = new StubDataSource(makeCorpus(80));
     source.statsError = true;
@@ -333,6 +391,23 @@ describe('ProjectChatListComponent (windowing)', () => {
 });
 
 describe('ProjectChatListComponent (search mode)', () => {
+  it('clears the previous project’s search hits when switching projects', async () => {
+    const source = new StubDataSource(makeCorpus(2));
+    source.searchResults = [{ ...source.corpus[0], snippet: 'old project result', score: 1 }];
+    const fixture = await render(source);
+    const component = fixture.componentInstance;
+    component.searchQuery.set('result');
+    component.runSearch();
+    await flush(fixture);
+    expect(fixture.nativeElement.textContent).toContain('old project result');
+
+    fixture.componentRef.setInput('project', 'other');
+    await flush(fixture);
+    expect(fixture.nativeElement.textContent).not.toContain('old project result');
+    expect(component.mode()).toBe('live');
+    expect(component.searchQuery()).toBe('');
+  });
+
   it('runs a search through the seam, marks snippets and returns to live on hit click', async () => {
     const source = new StubDataSource(makeCorpus(5));
     source.searchResults = [

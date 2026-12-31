@@ -1,7 +1,9 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -13,6 +15,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import type { Subscription } from 'rxjs';
 
 import {
   RoleBadgeComponent,
@@ -107,7 +110,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
   readonly searchQuery = signal('');
   readonly searchHits = signal<ProjectChatSearchHit[]>([]);
   readonly searching = signal(false);
-  private searchSubmittedQuery = '';
+  private searchRequest?: Subscription;
 
   // ── Virtualisation state ──────────────────────────────────────────
   readonly visibleStart = signal(0);
@@ -230,6 +233,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
     return formatLoadedSummary(all.length, this.totalCount(), oldest);
   });
 
+  private readonly injector = inject(Injector);
   private readonly dataSource = inject(PROJECT_CHAT_DATA_SOURCE);
   private readonly confirmDialog = inject(CHAT_HISTORY_CONFIRM);
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -238,6 +242,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
     // Reload from scratch when the active project changes.
     effect(() => {
       const proj = this.project();
+      this.exitSearch();
       if (!proj) {
         this.allTurns.set([]);
         this.seenIds.clear();
@@ -258,7 +263,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.flashTimer != null) clearTimeout(this.flashTimer);
-    if (this.searchDebounceTimer != null) clearTimeout(this.searchDebounceTimer);
+    this.cancelSearch();
   }
 
   /**
@@ -268,10 +273,18 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
    */
   appendLive(turn: ProjectChatTurn): void {
     if (this.seenIds.has(turn.turnId)) return;
-    this.seenIds.add(turn.turnId);
+    this.mergeTurns([turn]);
+    this.recomputeWindow();
+  }
+
+  private mergeTurns(turns: ProjectChatTurn[]): void {
     this.allTurns.update((curr) => {
-      // Live appends are most-recent; the list is chronological.
-      const next = [...curr, turn];
+      const next = [...curr];
+      for (const turn of turns) {
+        if (this.seenIds.has(turn.turnId)) continue;
+        this.seenIds.add(turn.turnId);
+        next.push(turn);
+      }
       next.sort((a, b) => a.ts.localeCompare(b.ts));
       const excess = next.length - this.historyWindowConfig.maxWindowMessageCount;
       if (excess > 0) {
@@ -279,7 +292,6 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
       }
       return next;
     });
-    this.recomputeWindow();
   }
 
   resetAndLoad(): void {
@@ -343,8 +355,8 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
         // The scroll tail returns reverse-chronological; flip so the
         // chat reads top-to-bottom oldest-to-newest like an IRC log.
         const ordered = [...(resp.turns ?? [])].reverse();
-        for (const t of ordered) this.seenIds.add(t.turnId);
-        this.allTurns.set(ordered);
+        // Live turns may have arrived since the tail snapshot was taken.
+        this.mergeTurns(ordered);
         this.loadingInitial.set(false);
         const knownTotal = stats?.totalCount ?? null;
         this.hasMoreOlder.set(
@@ -354,7 +366,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
         this.emitHistoryWindowEvent({
           name: 'history_window_initialized',
           project: proj,
-          loadedMessageCount: ordered.length,
+          loadedMessageCount: this.allTurns().length,
           durationMs: performance.now() - startedAt,
           requestedMessageCount: plan.limit,
         });
@@ -411,8 +423,6 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
       this.loadingOlder.set(true);
       const oldest = all[0].ts;
       const host = this.scrollHost.nativeElement;
-      const beforeHeight = host.scrollHeight;
-      const beforeTop = host.scrollTop;
       this.dataSource.scroll(proj, { before: oldest, limit: boundedPageSize }).subscribe({
         next: (resp) => {
           if (this.project() !== proj) {
@@ -424,16 +434,36 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
           const fresh = fetched.filter((t) => !this.seenIds.has(t.turnId));
           for (const t of fresh) this.seenIds.add(t.turnId);
           if (fresh.length === 0) this.hasMoreOlder.set(false);
+          // The reader can keep scrolling while the request is in flight.
+          const beforeHeight = host.scrollHeight;
+          const beforeTop = host.scrollTop;
+          const viewportTop = host.getBoundingClientRect().top;
+          const anchor = Array.from(host.querySelectorAll<HTMLElement>('[data-turnid]')).find(
+            (row) => row.getBoundingClientRect().bottom > viewportTop,
+          );
+          const anchorTop = anchor?.getBoundingClientRect().top;
           this.allTurns.update((curr) => [...fresh, ...curr]);
+          // Keep the anchor mounted until we can measure its actual displacement.
+          this.visibleEnd.update((end) => end + fresh.length);
           this.loadingOlder.set(false);
           if (resp.turns && resp.turns.length < boundedPageSize) this.hasMoreOlder.set(false);
-          // Preserve scroll position relative to the previously-top item.
-          queueMicrotask(() => {
-            const afterHeight = host.scrollHeight;
-            host.scrollTop = beforeTop + (afterHeight - beforeHeight);
-            this.recomputeWindow();
-            resolve(fresh.length);
-          });
+          // Measure only once Angular has rendered the prepended rows and spacers.
+          afterNextRender(
+            () => {
+              if (this.project() !== proj) {
+                resolve(0);
+                return;
+              }
+              if (anchor?.isConnected && anchorTop != null) {
+                host.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+              } else {
+                host.scrollTop = beforeTop + (host.scrollHeight - beforeHeight);
+              }
+              this.recomputeWindow();
+              resolve(fresh.length);
+            },
+            { injector: this.injector },
+          );
         },
         error: (err) => {
           if (this.project() === proj) {
@@ -488,10 +518,16 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
   }
 
   // ── Search ────────────────────────────────────────────────────────
+  private cancelSearch(): void {
+    if (this.searchDebounceTimer != null) clearTimeout(this.searchDebounceTimer);
+    this.searchRequest?.unsubscribe();
+    this.searching.set(false);
+  }
+
   onSearchInput(event: Event): void {
     const value = (event.target as HTMLInputElement | null)?.value ?? '';
+    this.cancelSearch();
     this.searchQuery.set(value);
-    if (this.searchDebounceTimer != null) clearTimeout(this.searchDebounceTimer);
     if (value.trim().length === 0) {
       this.searchHits.set([]);
       this.mode.set('live');
@@ -506,14 +542,12 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
     const q = this.searchQuery().trim();
     const proj = this.project();
     if (!q || !proj) return;
-    this.searchSubmittedQuery = q;
+    this.cancelSearch();
     this.searching.set(true);
     this.mode.set('search');
-    this.dataSource.search(proj, q, 20).subscribe({
+    this.searchRequest = this.dataSource.search(proj, q, 20).subscribe({
       next: (resp) => {
-        // Ignore late responses for queries the user already moved past —
-        // or that belong to a previously active project.
-        if (this.searchSubmittedQuery !== q || this.project() !== proj) return;
+        if (this.project() !== proj) return;
         this.searchHits.set(resp.results ?? []);
         this.searching.set(false);
       },
@@ -526,6 +560,7 @@ export class ProjectChatListComponent implements OnInit, OnDestroy {
   }
 
   exitSearch(): void {
+    this.cancelSearch();
     this.mode.set('live');
     this.searchQuery.set('');
     this.searchHits.set([]);

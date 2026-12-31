@@ -157,6 +157,21 @@ describe('FollowUpController steer', () => {
     expect(ended.items.map((entry) => entry.id)).toEqual(['q']);
   });
 
+  it('retires a late steer acceptance even when another turn is already running', () => {
+    const controller = new FollowUpController({ capabilities: steerCaps, turnRunning: true });
+    controller.steerFollowUp({ id: 'old', text: 'first turn' });
+    controller.queueFollowUp(item('next'));
+    expect(controller.turnEnded().dispatch?.ids).toEqual(['next']);
+    controller.turnStarted();
+    controller.steerFollowUp({ id: 'new', text: 'second turn' });
+
+    const late = controller.steerAccepted('old');
+    expect(states(late.items)).toEqual(['new:waiting']);
+    expect(late.dispatch).toBeNull();
+    expect(controller.steerFailed('old').updates).toEqual([]);
+    expect(states(controller.steerAccepted('new').items)).toEqual(['new:in-turn']);
+  });
+
   it('queues a steer when the CLI cannot steer or no turn runs', () => {
     const queueOnly = new FollowUpController({ turnRunning: true });
     const step = queueOnly.steerFollowUp({ id: 's', text: 'x' });

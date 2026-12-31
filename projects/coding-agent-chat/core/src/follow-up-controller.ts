@@ -94,6 +94,8 @@ export class FollowUpController {
   private readonly separator: string;
   /** Ids of the dispatched merge, until `turnStarted` or `deliveryFailed`. */
   private inFlight: readonly string[] = [];
+  /** A steer can be acknowledged after its turn has already ended. */
+  private readonly endedSteers = new Set<string>();
 
   constructor(options: FollowUpControllerOptions = {}) {
     this.caps = resolveFollowUpCapabilities(options.capabilities);
@@ -157,7 +159,10 @@ export class FollowUpController {
   /** The CLI took the steered message into the running turn. */
   steerAccepted(id: string): FollowUpStep {
     const step = this.begin();
-    if (this.stateOf(id) === 'waiting') this.set(step, id, 'in-turn');
+    if (this.stateOf(id) === 'waiting') {
+      this.set(step, id, 'in-turn');
+      if (this.endedSteers.delete(id)) this.queue = removeFollowUp(this.queue, id);
+    }
     return this.finish(step);
   }
 
@@ -168,6 +173,7 @@ export class FollowUpController {
   steerFailed(id: string, reason?: string): FollowUpStep {
     const step = this.begin();
     if (this.stateOf(id) !== 'waiting') return this.finish(step);
+    this.endedSteers.delete(id);
     if (canQueueFollowUp(this.caps)) {
       this.set(step, id, 'queued');
       this.flush(step);
@@ -190,6 +196,7 @@ export class FollowUpController {
   /** Drop a follow-up without sending it (`followUpRemoved`). */
   remove(id: string): FollowUpStep {
     const step = this.begin();
+    this.endedSteers.delete(id);
     this.queue = removeFollowUp(this.queue, id);
     return this.finish(step);
   }
@@ -250,6 +257,9 @@ export class FollowUpController {
     // end must not drop it or send a second turn beside it.
     if (this.phase === 'starting') return this.finish(step);
     this.phase = 'idle';
+    for (const entry of this.queue) {
+      if (followUpDelivery(entry) === 'waiting') this.endedSteers.add(entry.id);
+    }
     this.queue = this.queue.filter((entry) => followUpDelivery(entry) !== 'in-turn');
     this.flush(step);
     return this.finish(step);
