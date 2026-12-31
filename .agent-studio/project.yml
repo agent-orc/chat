@@ -1,0 +1,13 @@
+schemaVersion: 2
+project:
+  id: coding-agent-chat
+stack: [node, dotnet]
+commands:
+  prepare: .agent-studio/prepare
+  build:
+    - dotnet build workbench/CodingAgentChat.Workbench.csproj
+    - npm run build
+  test:
+    - npm test
+    - VITEST_MAX_WORKERS=2 npx ng test --watch=false
+  lint: []
