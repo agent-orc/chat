@@ -28,7 +28,8 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "projects/coding-agent-chat/tsconfig.spec.json"
+            "tsConfig": "projects/coding-agent-chat/tsconfig.spec.json",
+            "reporters": ["default"]
           }
         }
       }
@@ -124,7 +125,10 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "reporters": ["default"]
+          }
         }
       }
     },
@@ -242,7 +246,10 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "reporters": ["default"]
+          }
         }
       }
     }
